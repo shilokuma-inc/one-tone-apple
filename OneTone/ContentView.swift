@@ -5,6 +5,7 @@
 //  Created by 村石 拓海 on 2024/05/28.
 //
 
+import StoreKit
 import SwiftUI
 
 struct ContentView: View {
@@ -29,6 +30,11 @@ struct ContentView: View {
     private let screenshotScene: ScreenshotDemo.Scene?
     /// 周波数・音量・波形の保存先。撮影モードでは読み書きしないので nil
     private let settingsStore: ToneSettingsStore?
+    /// 評価のお願いを出したかの記録。撮影モードではお願いしないので nil
+    private let reviewRequestStore: ReviewRequestStore?
+    @Environment(\.requestReview) private var requestReview
+    /// PLAY を押した時刻。STOP までの長さで、評価のお願いを出すかを決める
+    @State private var playStartedAt: Date?
     #if os(iOS)
     @State private var isShowingSettings = false
     /// iOS 26 以上のバーに小さいロゴを出しているか（大きいロゴがバーの下に隠れているか）
@@ -73,6 +79,7 @@ struct ContentView: View {
         _volume = State(initialValue: initial.volume)
         _waveform = State(initialValue: initial.waveform)
         settingsStore = store
+        reviewRequestStore = screenshotScene == nil ? ReviewRequestStore(defaults: defaults) : nil
         _hasPendingVolumeCapNotice = State(initialValue: restoration.volumeWasCapped)
         isScreenshotDemo = screenshotScene != nil
         self.screenshotScene = screenshotScene
@@ -275,9 +282,10 @@ struct ContentView: View {
         isShowingVolumeCapNotice = true
     }
 
-    /// チュートリアルを開く。説明を聞いている間に鳴り続けないよう、メイン画面の音は止める
+    /// チュートリアルを開く。説明を聞いている間に鳴り続けないよう、メイン画面の音は止める（自分で止めたのではないので、評価のお願いは出さない）
     private func openTutorial() {
         audioManager.stopTone()
+        playStartedAt = nil
         isShowingTutorial = true
     }
 
@@ -392,7 +400,7 @@ struct ContentView: View {
                 PlaybackControls(
                     isPlaying: audioManager.isPlaying,
                     onPlay: play,
-                    onStop: { audioManager.stopTone() }
+                    onStop: stop
                 )
                 .frame(maxWidth: .infinity)
                 
@@ -437,6 +445,19 @@ struct ContentView: View {
     /// 和音モードではコードの構成音を、それ以外は今の周波数を鳴らす
     private func play() {
         audioManager.playTone(frequencies: currentSettings.frequencies(for: frequencyMode))
+        if playStartedAt == nil {
+            playStartedAt = .now
+        }
+    }
+
+    /// STOP で止める。しばらく鳴らしてから止めたときは、App Store の評価をお願いする（`ReviewRequest`）
+    private func stop() {
+        audioManager.stopTone()
+        let playDuration = playStartedAt.map { Date.now.timeIntervalSince($0) } ?? 0
+        playStartedAt = nil
+        guard let reviewRequestStore, reviewRequestStore.shouldRequest(afterPlaying: playDuration) else { return }
+        reviewRequestStore.recordRequest()
+        requestReview()
     }
 
     private func setVolume(_ newVolume: Double) {
