@@ -1,0 +1,18 @@
+{
+  "_comment": [
+    "App Store の「このバージョンの新機能」（whatsNew）。ファイル名のバージョンにだけ反映する。上限 4000 字。",
+    "キーはこのリポジトリの言語コード（AppStore/languages.json の language）。全言語ぶん書く。"
+  ],
+  "ja": "・細かな改善を行いました\n・いつも One Tone をご利用いただきありがとうございます。気に入っていただけたら、App Store で評価していただけるとうれしいです",
+  "en": "• Minor improvements\n• Thank you for using One Tone! If you enjoy it, we’d love it if you rated it on the App Store",
+  "zh-Hans": "• 细节改进\n• 感谢你使用 One Tone！如果你喜欢，欢迎在 App Store 为我们评分",
+  "zh-Hant": "• 細節改善\n• 感謝你使用 One Tone！如果你喜歡，歡迎在 App Store 為我們評分",
+  "ko": "• 세부 사항을 개선했습니다\n• One Tone을 이용해 주셔서 감사합니다. 마음에 드셨다면 App Store에서 평가를 남겨 주세요",
+  "es": "• Pequeñas mejoras\n• ¡Gracias por usar One Tone! Si te gusta, nos encantaría que la valoraras en el App Store",
+  "fr": "• Améliorations mineures\n• Merci d’utiliser One Tone ! Si l’app vous plaît, n’hésitez pas à la noter sur l’App Store",
+  "de": "• Kleinere Verbesserungen\n• Danke, dass du One Tone verwendest! Wenn dir die App gefällt, freuen wir uns über eine Bewertung im App Store",
+  "it": "• Piccoli miglioramenti\n• Grazie per usare One Tone! Se ti piace, ci farebbe piacere una tua valutazione sull’App Store",
+  "pt-BR": "• Pequenas melhorias\n• Obrigado por usar o One Tone! Se você gostar, avalie o app na App Store",
+  "ru": "• Небольшие улучшения\n• Спасибо, что пользуетесь One Tone! Если приложение вам нравится, оцените его в App Store",
+  "id": "• Peningkatan kecil\n• Terima kasih telah menggunakan One Tone! Jika Anda menyukainya, beri kami penilaian di App Store"
+}
