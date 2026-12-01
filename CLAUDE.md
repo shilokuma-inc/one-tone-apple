@@ -174,7 +174,7 @@ swiftc -O -parse-as-library Tools/draw_app_icon.swift OneTone/AppIconDesign.swif
 | ワークフロー | 反映するもの | 元ネタ |
 | --- | --- | --- |
 | `Screenshots/App Store` | スクリーンショット（iPhone 6.9 inch / iPad 13 inch → iOS、Mac → macOS。言語は `AppStore/languages.json` の 12 言語。主言語は ja） | `AppStore/screenshots.json` / `AppStore/languages.json` |
-| `Metadata/App Store` | 説明文・キーワード・プロモーションテキスト・URL・新機能・審査メモ（`mode`: dry-run（既定）/ upload / export、`platform`: both / ios / macos） | `AppStore/metadata/*.json` / `whats_new/<バージョン>.json` / `review_notes.txt` |
+| `Metadata/App Store` | アプリ名・サブタイトル・説明文・キーワード・プロモーションテキスト・URL・新機能・審査メモ（`mode`: dry-run（既定）/ upload / export、`platform`: both / ios / macos） | `AppStore/metadata/*.json` / `whats_new/<バージョン>.json` / `review_notes.txt` |
 | `Verify/App Store metadata` | PR で metadata の欠損・文字数超過と撮影設定の整合を検査 | 同上 |
 | `Creative assets/App Store` | プロダクトページのヘッダーと検索結果のクリエイティブアセット（iOS のバージョンだけ。`mode`: dry-run（既定）/ upload / ref-data） | `AppStore/creative_assets.json` / `AppStore/creative/<言語>/` |
 
@@ -196,11 +196,13 @@ swiftc -O -parse-as-library Tools/draw_app_icon.swift OneTone/AppIconDesign.swif
   書かないと App Store Connect 側の空のままでも気づけないので、`--check`（PR の `Verify/App Store metadata`）で落とす
 - プライバシーポリシー URL（`shared.json` の `privacyPolicyUrl`。`https://shilokuma.jp/privacy/one-tone/`）も必須。App 情報（iOS / macOS で共通）の言語ごとの項目で、
   空の言語が 1 つでもあると審査に出せない。反映ツールは全言語の App 情報に書き込み、言語を追加したときに App Store Connect が自動で作った App 情報もそろえる
-- 片方の platform を審査に出すと、App 情報（アプリ名・プライバシーポリシー URL）は審査中になり、もう片方の準備中でも書き換えられない。
+- 片方の platform を審査に出すと、App 情報（アプリ名・サブタイトル・プライバシーポリシー URL）は審査中になり、もう片方の準備中でも書き換えられない。
   そのとき `Metadata/App Store` は App 情報に書き込まず、手元と違う言語を失敗として出す（説明文などの反映は続ける）。App 情報を直してから両方を審査に出す
 - アプリ名は言語ごとに `<言語>.json` の `name`（任意。上限 30 字）。App 情報（iOS / macOS で共通）に書き込み、書いていない言語は App Store Connect 側の値を残す。
   App Store のアプリ名は言語ごとに重複を判定され、言語を足すと主言語の「One Tone」が使われる。en-US と zh-Hans は「One Tone」が別のアプリに使われているため、
   `name` で別の名前（「One Tone: Tone Generator」「One Tone: 音调发生器」）にしている。言語を足して 409（`STATE_ERROR.DUPLICATE_NAME.DIFFERENT_ACCOUNT`）になったら、その言語に `name` を書く
+- サブタイトルは言語ごとに `<言語>.json` の `subtitle`（任意。上限 30 字）。アプリ名と同じく App 情報（iOS / macOS で共通）に書き込み、書いていない言語は App Store Connect 側の値を残す。
+  アプリ名・サブタイトル・キーワードは検索の対象で、同じ語を重ねて書いても効かない。キーワード（`keywords`）にはアプリ名・サブタイトルに無い語だけを入れる
 - 審査メモ（App Review Information の Notes）は `AppStore/metadata/review_notes.txt`。言語ごとではなくバージョンに 1 つで、上限 4000 字。画面や機能を変えたリリースでは合わせて直す
 - 認証は Organization secrets の App Store Connect API Key（`APPLE_API_KEY_*`）。手元に .p8 は無いので、App Store Connect の状態確認は CI の dry-run で行う
 - PR 本文のスクリーンショットは `gh pr create --attach`（gh v2.99.0 以上）で添付する（assets ブランチは使わない）。本文は Markdown の表に `![Before](./before.png)` の形で書き、

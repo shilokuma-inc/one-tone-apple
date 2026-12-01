@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""App Store の説明文・キーワード・プロモーションテキスト・URL・新機能・審査メモを App Store Connect に反映する。
+"""App Store のアプリ名・サブタイトル・説明文・キーワード・プロモーションテキスト・URL・新機能・審査メモを App Store Connect に反映する。
 
 `AppStore/metadata/<言語>.json` と `AppStore/metadata/shared.json` を読み、
 対象バージョンの言語ごとに書き込む。`AppStore/metadata/review_notes.txt` があれば、
@@ -13,6 +13,7 @@ App Review Information の Notes（審査メモ）にも書き込む。審査メ
 `<言語>.json` の `name` は、その言語のアプリ名（App 情報。iOS / macOS で共通）に書き込む。
 App Store のアプリ名は言語ごとに重複を判定され、言語を追加すると主言語の名前が使われるので、
 その名前を別のアプリが使っている言語は `name` で別の名前を指定してから追加する。
+`subtitle`（サブタイトル）も App 情報の言語ごとの項目なので、アプリ名と同じく App 情報に書き込む。
 
     python3 Tools/upload_metadata.py            # 反映する
     python3 Tools/upload_metadata.py --dry-run  # 現在値との差分だけ出す
@@ -54,6 +55,7 @@ SHARED_FILE = "shared.json"
 #: App Store Connect 側の上限。超えると反映時に弾かれるので、手元で先に落とす。
 LIMITS = {
     "name": 30,
+    "subtitle": 30,
     "description": 4000,
     "keywords": 100,
     "promotionalText": 170,
@@ -62,12 +64,15 @@ LIMITS = {
 #: アプリ名の項目。説明文などと違い、バージョンではなく App 情報（appInfoLocalizations）に書き込む
 APP_NAME_FIELD = "name"
 
+#: サブタイトルの項目。アプリ名と同じく App 情報（appInfoLocalizations）に書き込む。省略した言語は App Store Connect 側の値を残す
+SUBTITLE_FIELD = "subtitle"
+
 #: プライバシーポリシー URL の項目。App 情報の言語ごとの項目で、全言語で同じ値（shared.json）を書き込む。
 #: 審査に出すときに全言語で必須（空の言語があると提出できない）
 PRIVACY_POLICY_FIELD = "privacyPolicyUrl"
 
 #: App 情報（iOS / macOS で共通）に書き込む項目。説明文の言語（appStoreVersionLocalizations）には送らない
-APP_INFO_FIELDS = (APP_NAME_FIELD, PRIVACY_POLICY_FIELD)
+APP_INFO_FIELDS = (APP_NAME_FIELD, SUBTITLE_FIELD, PRIVACY_POLICY_FIELD)
 
 #: App Review Information の Notes に書く内容。言語によらず 1 つ。無ければ App Store Connect 側の値をそのまま残す
 REVIEW_NOTES_FILE = "review_notes.txt"
@@ -91,6 +96,7 @@ LANGUAGE_COMMENT = [
     "App Store の説明文など。上限: description 4000 字 / keywords 合計 100 字（カンマ込み）/ promotionalText 170 字。",
     "promotionalText は必須（説明文の上に出る短い文。審査なしで差し替えられる）。無いと --check（PR の検査）で落ちる。",
     "name（アプリ名。上限 30 字）も省略できる。主言語の名前を別のアプリが使っている言語は、ここで別の名前にする。",
+    "subtitle（サブタイトル。上限 30 字）も省略できる。省略すると App Store Connect 側の値を残す。",
     "初期値は Tools/upload_metadata.py --export で App Store Connect の現在値を取り込んだもの。",
 ]
 WHATS_NEW_COMMENT = [
@@ -263,12 +269,15 @@ def load(directory: Path, target: Language, shared: dict[str, str]) -> tuple[dic
     problems: list[str] = []
     attributes: dict[str, str] = {}
 
-    name = raw.get(APP_NAME_FIELD)
-    if name is not None:
-        if isinstance(name, str) and name.strip():
-            attributes[APP_NAME_FIELD] = name
+    # アプリ名とサブタイトルは任意。書いたなら空にはしない（空にしたいのか書き忘れかを区別できないため）
+    for field in (APP_NAME_FIELD, SUBTITLE_FIELD):
+        value = raw.get(field)
+        if value is None:
+            continue
+        if isinstance(value, str) and value.strip():
+            attributes[field] = value
         else:
-            problems.append(f"{path}: {APP_NAME_FIELD} が空です（使わないなら項目ごと消す）")
+            problems.append(f"{path}: {field} が空です（使わないなら項目ごと消す）")
 
     description = raw.get("description")
     if isinstance(description, str) and description.strip():
@@ -330,8 +339,9 @@ def exported_shared(attributes: dict) -> dict:
 def exported_language(attributes: dict) -> dict:
     """App Store Connect の現在値から <言語>.json の中身を組み立てる。"""
     result: dict = {}
-    if attributes.get(APP_NAME_FIELD):
-        result[APP_NAME_FIELD] = attributes[APP_NAME_FIELD]
+    for field in (APP_NAME_FIELD, SUBTITLE_FIELD):
+        if attributes.get(field):
+            result[field] = attributes[field]
     if attributes.get("promotionalText"):
         result["promotionalText"] = attributes["promotionalText"]
     result["description"] = attributes.get("description") or ""
@@ -453,11 +463,18 @@ def export(directory: Path, targets: list[Language], current: dict[str, dict[str
     write_json(directory / SHARED_FILE, shared_body, SHARED_COMMENT)
     print(f"  {SHARED_FILE}: {json.dumps(shared_body, ensure_ascii=False)}")
     for target in targets:
-        body = exported_language(values[target.store_locale])
+        current_values = values[target.store_locale]
+        local = read_local_json(directory / f"{target.language}.json")
+        if SUBTITLE_FIELD not in current_values and local.get(SUBTITLE_FIELD):
+            # サブタイトルは空のこともあるので、読めた（キーがある）のに空なら空として書き出し、
+            # App 情報を読めなかった（キーが無い）ときだけ手元の値を残す
+            current_values = {**current_values, SUBTITLE_FIELD: local[SUBTITLE_FIELD]}
+            print(f"  {target.language}.json: {SUBTITLE_FIELD} は App Store Connect から読めなかったので、手元の値を残します")
+        body = exported_language(current_values)
         if APP_NAME_FIELD not in body:
             # App 情報を読めなかったときに手元の名前まで消すと、主言語の名前が使えない言語（en / zh-Hans）を
             # 次に追加するときに 409（STATE_ERROR.DUPLICATE_NAME）を避けられなくなるので残す
-            local_name = read_local_json(directory / f"{target.language}.json").get(APP_NAME_FIELD)
+            local_name = local.get(APP_NAME_FIELD)
             if local_name:
                 body = {APP_NAME_FIELD: local_name, **body}
                 print(f"  {target.language}.json: {APP_NAME_FIELD} は App Store Connect から読めなかったので、手元の値を残します")
@@ -571,7 +588,7 @@ def main() -> int:
     if args.dry_run:
         print("--dry-run: App Store Connect には何も書き込みません")
 
-    # アプリ名・プライバシーポリシー URL はバージョンではなく App 情報（iOS / macOS で共通）にあるので、
+    # アプリ名・サブタイトル・プライバシーポリシー URL はバージョンではなく App 情報（iOS / macOS で共通）にあるので、
     # platform ごとの処理の前に 1 回だけ扱う。説明文の言語を追加する前に、指定した名前で App 情報の言語を作っておく
     app_info: dict[str, dict[str, str]] = {}
     for target, attributes in entries:
@@ -588,11 +605,11 @@ def main() -> int:
                 for locale, entry in client.app_info_localizations(info["id"]).items()
             }
         except (SystemExit, ApiError) as error:
-            print(f"アプリ名・プライバシーポリシー URL は書き出しません: {error}")
+            print(f"アプリ名・サブタイトル・プライバシーポリシー URL は書き出しません: {error}")
     elif app_info:
         failures.extend(apply_app_info(
             client, app["id"], [target for target, _ in entries], app_info, args.missing_locales, args.dry_run,
-            "App 情報（アプリ名・プライバシーポリシー URL。iOS / macOS で共通）",
+            "App 情報（アプリ名・サブタイトル・プライバシーポリシー URL。iOS / macOS で共通）",
         ))
 
     # platform ごとにバージョンは別物なので、片方に編集できるバージョンが無くても
