@@ -51,6 +51,7 @@
 		4F6D89545B41775C2458796C /* DeckPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0F8FA390292E0DE907B7E48 /* DeckPanel.swift */; };
 		5A1C3E7D2F0B4A6E9C8D1B20 /* ScreenshotDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1C3E7D2F0B4A6E9C8D1B21 /* ScreenshotDemo.swift */; };
 		7B2D4F6A1C3E5A7B9D0F1A01 /* Tutorial.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B2D4F6A1C3E5A7B9D0F1A02 /* Tutorial.swift */; };
+		5E1A2B3C4D5E6F7081920A01 /* ReviewRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A2B3C4D5E6F7081920A02 /* ReviewRequest.swift */; };
 		5C1E7A2B3D4F6A8B9C0D1E01 /* ToneSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1E7A2B3D4F6A8B9C0D1E02 /* ToneSettings.swift */; };
 		7D2F8A3C4B5E6F7081920A01 /* MusicalNote.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D2F8A3C4B5E6F7081920A02 /* MusicalNote.swift */; };
 		7D2F8A3C4B5E6F7081920A05 /* Chord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D2F8A3C4B5E6F7081920A06 /* Chord.swift */; };
@@ -114,6 +115,7 @@
 		A45A8FADF45C3FC1276BA4C4 /* TitleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitleView.swift; sourceTree = "<group>"; };
 		5A1C3E7D2F0B4A6E9C8D1B21 /* ScreenshotDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotDemo.swift; sourceTree = "<group>"; };
 		7B2D4F6A1C3E5A7B9D0F1A02 /* Tutorial.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tutorial.swift; sourceTree = "<group>"; };
+		5E1A2B3C4D5E6F7081920A02 /* ReviewRequest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewRequest.swift; sourceTree = "<group>"; };
 		5C1E7A2B3D4F6A8B9C0D1E02 /* ToneSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToneSettings.swift; sourceTree = "<group>"; };
 		7D2F8A3C4B5E6F7081920A02 /* MusicalNote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicalNote.swift; sourceTree = "<group>"; };
 		7D2F8A3C4B5E6F7081920A06 /* Chord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chord.swift; sourceTree = "<group>"; };
@@ -226,6 +228,7 @@
 				5A1C3E7D2F0B4A6E9C8D1B21 /* ScreenshotDemo.swift */,
 				7E2A91C4D3B85F0A6C1E4D05 /* SettingsView.swift */,
 				7B2D4F6A1C3E5A7B9D0F1A02 /* Tutorial.swift */,
+				5E1A2B3C4D5E6F7081920A02 /* ReviewRequest.swift */,
 				5C1E7A2B3D4F6A8B9C0D1E02 /* ToneSettings.swift */,
 				7D2F8A3C4B5E6F7081920A02 /* MusicalNote.swift */,
 				7D2F8A3C4B5E6F7081920A06 /* Chord.swift */,
@@ -471,6 +474,7 @@
 				7BB99970DCC99ACA4767B00E /* TitleView.swift in Sources */,
 				5A1C3E7D2F0B4A6E9C8D1B20 /* ScreenshotDemo.swift in Sources */,
 				7B2D4F6A1C3E5A7B9D0F1A01 /* Tutorial.swift in Sources */,
+				5E1A2B3C4D5E6F7081920A01 /* ReviewRequest.swift in Sources */,
 				5C1E7A2B3D4F6A8B9C0D1E01 /* ToneSettings.swift in Sources */,
 				7D2F8A3C4B5E6F7081920A01 /* MusicalNote.swift in Sources */,
 				7D2F8A3C4B5E6F7081920A05 /* Chord.swift in Sources */,
