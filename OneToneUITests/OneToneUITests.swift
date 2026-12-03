@@ -67,7 +67,7 @@ final class OneToneUITests: XCTestCase {
     }
     #endif
 
-    /// 設定画面に同梱の書体のライセンス表記（LICENSES）があり、ライセンスの全文を開けること。
+    /// 設定画面の LICENSES に、このアプリの著作権表示と同梱の書体のライセンス表記があり、ライセンスの全文を開けること。
     /// PR に載せる画像のため、パネルと全文のスクリーンショットを残す
     func testSettingsShowsFontLicense() throws {
         let app = XCUIApplication()
@@ -87,6 +87,12 @@ final class OneToneUITests: XCTestCase {
             app.swipeUp()
         }
         #endif
+        // このアプリ自身の著作権表示と説明も LICENSES にある。文字は iOS では label、macOS では value に入る
+        let copyright = app.staticTexts["appCopyrightNotice"].firstMatch
+        XCTAssertTrue(copyright.exists)
+        let copyrightContent = copyright.label + ((copyright.value as? String) ?? "")
+        XCTAssertTrue(copyrightContent.contains("© 2024 Takumi Muraishi. All rights reserved."))
+        XCTAssertTrue(app.staticTexts["appCopyrightDescription"].firstMatch.exists)
         XCTAssertTrue(app.staticTexts["Audiowide"].firstMatch.exists)
         XCTAssertTrue(app.staticTexts["SIL Open Font License 1.1"].firstMatch.exists)
         attachScreenshot(of: app, showing: "viewFullLicenseButton", named: "settings-licenses")

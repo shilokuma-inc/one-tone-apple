@@ -710,6 +710,23 @@ final class OneToneTests: XCTestCase {
         XCTAssertEqual(text.components(separatedBy: .newlines).first, LogoFont.copyright)
     }
 
+    func testAppCopyrightNoticeIsBuiltFromHolder() {
+        // 画面に出す著作権表示は、年と名義の定数から作る（別の場所に同じ文字を持たない）
+        XCTAssertEqual(AppCopyright.holder, "© 2024 Takumi Muraishi")
+        XCTAssertEqual(AppCopyright.notice, "© 2024 Takumi Muraishi. All rights reserved.")
+    }
+
+    func testAppCopyrightMatchesRepositoryLicense() throws {
+        // リポジトリの LICENSE の 1 行目（Copyright (c) <年> <名義>. All rights reserved.）と年・名義が同じこと。
+        // テストを動かす環境からソースのあるディレクトリを読めないときは飛ばす
+        let license = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("LICENSE")
+        guard let text = try? String(contentsOf: license, encoding: .utf8) else {
+            throw XCTSkip("LICENSE を読めない環境です")
+        }
+        let firstLine = text.components(separatedBy: .newlines).first
+        XCTAssertEqual(firstLine, AppCopyright.notice.replacingOccurrences(of: "©", with: "Copyright (c)"))
+    }
+
     func testLargeLogoSizesAreTriedFromLargest() {
         // ViewThatFits は先に並べたものから試すので、大きい順に並べる
         let sizes = Theme.Logo.largeTextSizes

@@ -4283,6 +4283,76 @@
         }
       }
     },
+    "The contents of this app may not be copied or redistributed without permission." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアプリの内容を、許可なく複製・再配布することはできません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未经许可，不得复制或再分发本 App 的内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未經許可，不得複製或再散布本 App 的內容。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 앱의 콘텐츠는 허가 없이 복제하거나 재배포할 수 없습니다."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El contenido de esta app no se puede copiar ni redistribuir sin permiso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le contenu de cette app ne peut pas être copié ni redistribué sans autorisation."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Inhalte dieser App dürfen nicht ohne Genehmigung kopiert oder weiterverbreitet werden."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I contenuti di questa app non possono essere copiati né ridistribuiti senza autorizzazione."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O conteúdo deste app não pode ser copiado nem redistribuído sem permissão."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Содержимое этого приложения нельзя копировать или распространять без разрешения."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konten aplikasi ini tidak boleh disalin atau didistribusikan ulang tanpa izin."
+          }
+        }
+      }
+    },
     "This device can’t change the app icon." : {
       "localizations" : {
         "de" : {
