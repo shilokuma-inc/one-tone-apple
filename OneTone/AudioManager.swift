@@ -35,10 +35,14 @@ class AudioManager: ObservableObject {
             refreshSounding()
         }
     }
+    /// 音が実際に出ていた時間の記録。再生・停止のときと、エンジンを動かした・止まったと分かったときに、その場で更新する（`refreshSounding()`）。
+    /// 画面の更新を挟まないので、エンジンが止まってすぐ動かし直されたときも取りこぼさない
+    private var soundedTime = SoundedTime()
     /// 音が実際に出ているか。AVAudioEngine を動かせなかった・途中で止まったときは、`isPlaying` が true でも false。
-    /// エンジンを動かさない撮影モードとテスト（`init(startsEngine: false)`）では常に false。
-    /// 再生・停止のときと、エンジンを動かした・止まったと分かったときに更新する（`refreshSounding()`）
-    @Published private(set) var isSounding = false
+    /// エンジンを動かさない撮影モードとテスト（`init(startsEngine: false)`）では常に false
+    var isSounding: Bool { soundedTime.isSounding }
+    /// 今の再生（止めたあとは直前の再生）で、音が出ていた秒数の合計。エンジンが止まっていた間は数えない
+    var soundedDuration: TimeInterval { soundedTime.duration() }
     /// 鳴らす周波数（単音なら 1 つ、和音なら構成音の最大 3 つ）
     private(set) var currentFrequencies = ToneFrequencies(FrequencyInput.defaultFrequency)
     /// 単音の周波数。和音のときは 1 つ目（根音）
@@ -227,17 +231,9 @@ class AudioManager: ObservableObject {
         refreshSounding()
     }
 
-    /// `isSounding` を今の再生状態とエンジンの状態にそろえる。変わったときだけ書き、画面を余計に更新しない
+    /// 音が出ているかの記録を、今の再生状態とエンジンの状態にそろえる
     private func refreshSounding() {
-        let sounding = Self.isSounding(isPlaying: isPlaying, isEngineRunning: audioEngine.isRunning)
-        if isSounding != sounding {
-            isSounding = sounding
-        }
-    }
-
-    /// 再生中で、かつエンジンが動いているときだけ音が出ている
-    static func isSounding(isPlaying: Bool, isEngineRunning: Bool) -> Bool {
-        isPlaying && isEngineRunning
+        soundedTime.update(isPlaying: isPlaying, isEngineRunning: audioEngine.isRunning)
     }
 
     /// バックグラウンドで止めていれば、フェードアウトを鳴らし切ってから AVAudioEngine を休ませる

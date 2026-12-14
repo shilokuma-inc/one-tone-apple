@@ -37,7 +37,37 @@ enum ReviewRequest {
     }
 }
 
-/// 音が出ていた時間を、止めるまで足し合わせて測る。音が途切れた間は `pause` で外す。
+/// 1 回の再生で、音が実際に出ていた時間を測る。`AudioManager` が、再生状態かエンジンの状態が変わるたびに `update` を呼ぶ。
+///
+/// 再生中でも AVAudioEngine が止まっている間（起動に失敗した・出力の切り替えで止まった）は数えず、動かし直せたら続きから測る。
+/// 止めたあとも直前の再生の長さを読める。次に鳴らし始めたときに 0 に戻す
+struct SoundedTime {
+    /// 再生中で、かつエンジンが動いているか
+    private(set) var isSounding = false
+    private var isPlaying = false
+    private var stopwatch = PlayStopwatch()
+
+    mutating func update(isPlaying: Bool, isEngineRunning: Bool, at now: ContinuousClock.Instant = .now) {
+        // 新しい再生は 0 から測る
+        if isPlaying, !self.isPlaying {
+            stopwatch.reset()
+        }
+        self.isPlaying = isPlaying
+        isSounding = isPlaying && isEngineRunning
+        if isSounding {
+            stopwatch.start(at: now)
+        } else {
+            stopwatch.pause(at: now)
+        }
+    }
+
+    /// 今の再生（止めたあとは直前の再生）で、音が出ていた秒数の合計
+    func duration(at now: ContinuousClock.Instant = .now) -> TimeInterval {
+        stopwatch.elapsed(at: now)
+    }
+}
+
+/// 測っていた時間を足し合わせるストップウォッチ。休んでいる間（`pause` から次の `start` まで）は数えない。
 ///
 /// `Date` の差で測ると、鳴らしている間に端末の時刻が変わった（手で直した・自動で合わせ直された）ときに長さがずれる。
 /// 時刻の変更に左右されず、スリープの間も進む `ContinuousClock` で測る
@@ -66,11 +96,10 @@ struct PlayStopwatch {
         accumulated = 0
     }
 
-    /// 測るのをやめて、測っていた秒数の合計を返す。測っていなければ 0
-    mutating func stop(at now: ContinuousClock.Instant = .now) -> TimeInterval {
-        pause(at: now)
-        defer { reset() }
-        return accumulated
+    /// ここまでに測った秒数の合計（測っている途中の分を含む）。測っていなければ 0
+    func elapsed(at now: ContinuousClock.Instant = .now) -> TimeInterval {
+        guard let startedAt else { return accumulated }
+        return accumulated + Self.seconds(from: startedAt, to: now)
     }
 
     private static func seconds(from start: ContinuousClock.Instant, to end: ContinuousClock.Instant) -> TimeInterval {
