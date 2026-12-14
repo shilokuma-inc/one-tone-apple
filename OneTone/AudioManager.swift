@@ -24,7 +24,16 @@ class AudioManager: ObservableObject {
     let sampleRate: Double
     private let sourceNode: AVAudioSourceNode
     /// Play / Stop ボタンの活性制御に使うため、UI から購読できるようにする
-    @Published private(set) var isPlaying: Bool = false
+    @Published private(set) var isPlaying: Bool = false {
+        didSet {
+            #if os(iOS)
+            if isPlaying {
+                hasPlayed = true
+            }
+            updateNowPlayingInfo()
+            #endif
+        }
+    }
     /// 鳴らす周波数（単音なら 1 つ、和音なら構成音の最大 3 つ）
     private(set) var currentFrequencies = ToneFrequencies(FrequencyInput.defaultFrequency)
     /// 単音の周波数。和音のときは 1 つ目（根音）
@@ -38,6 +47,14 @@ class AudioManager: ObservableObject {
     private(set) var isInBackground = false
     /// 通知の登録。deinit で外す
     private var observers: [NSObjectProtocol] = []
+    #if os(iOS)
+    /// ロック画面・コントロールセンターの「再生中」に出す今の音（`NowPlaying.title`）。メイン画面が設定する
+    var nowPlayingTitle: String? {
+        didSet { updateNowPlayingInfo() }
+    }
+    /// 一度でも鳴らしたか。鳴らす前はロック画面に「再生中」を出さない
+    private var hasPlayed = false
+    #endif
 
     // レンダーブロックはリアルタイムスレッドで動き、ロックやメモリ確保ができない。
     // そのため状態は init で確保したポインタに置き、メインスレッドは値の書き込みだけを行う
@@ -297,11 +314,30 @@ class AudioManager: ObservableObject {
         targetWaveform.pointee = waveform
     }
 
+    /// 今の周波数・音量・波形のまま鳴らす（ロック画面・コントロールセンターの再生ボタン）
+    func resumeTone() {
+        playTone(frequencies: currentFrequencies)
+    }
+
     func stopTone() {
         isRendering.pointee = false
         isPlaying = false
         restEngineIfIdle()
     }
+
+    #if os(iOS)
+    /// ロック画面・コントロールセンター・イヤホンのボタンからの再生・停止を、この `AudioManager` で受け取る（メイン画面のものだけが呼ぶ）
+    func enableRemoteControl() {
+        RemoteControl.shared.take(self)
+        updateNowPlayingInfo()
+    }
+
+    /// ロック画面の「再生中」を今の音と再生状態にする。リモート操作を受け取っていない（チュートリアルの試聴・撮影モード）ときと、まだ鳴らしていないときは出さない
+    private func updateNowPlayingInfo() {
+        guard RemoteControl.shared.owner === self, hasPlayed, let nowPlayingTitle else { return }
+        RemoteControl.shared.showNowPlaying(title: nowPlayingTitle, isPlaying: isPlaying)
+    }
+    #endif
 
     /// スクリーンショットの撮影モード用に、音を出さずに表示だけを「再生中」にする。
     ///
