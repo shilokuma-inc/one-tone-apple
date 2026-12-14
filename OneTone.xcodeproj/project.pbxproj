@@ -67,6 +67,8 @@
 		5E1A2B3C4D5E6F7081920A03 /* ReviewRequestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E1A2B3C4D5E6F7081920A04 /* ReviewRequestTests.swift */; };
 		7A1C0E5B9D2F4A6B8C0D1E03 /* BackgroundPlaybackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0E5B9D2F4A6B8C0D1E04 /* BackgroundPlaybackTests.swift */; };
 		7A1C0E5B9D2F4A6B8C0D1E08 /* PlaybackTimerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0E5B9D2F4A6B8C0D1E09 /* PlaybackTimerTests.swift */; };
+		7A1C0E5B9D2F4A6B8C0D1E12 /* TipJarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0E5B9D2F4A6B8C0D1E13 /* TipJarTests.swift */; };
+		7A1C0E5B9D2F4A6B8C0D1E14 /* Tips.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 7A1C0E5B9D2F4A6B8C0D1E15 /* Tips.storekit */; };
 		5C1E7A2B3D4F6A8B9C0D1E03 /* ToneSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1E7A2B3D4F6A8B9C0D1E04 /* ToneSettingsTests.swift */; };
 		7D2F8A3C4B5E6F7081920A03 /* MusicalNoteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D2F8A3C4B5E6F7081920A04 /* MusicalNoteTests.swift */; };
 		7D2F8A3C4B5E6F7081920A07 /* ChordTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D2F8A3C4B5E6F7081920A08 /* ChordTests.swift */; };
@@ -138,6 +140,8 @@
 		5E1A2B3C4D5E6F7081920A04 /* ReviewRequestTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewRequestTests.swift; sourceTree = "<group>"; };
 		7A1C0E5B9D2F4A6B8C0D1E04 /* BackgroundPlaybackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundPlaybackTests.swift; sourceTree = "<group>"; };
 		7A1C0E5B9D2F4A6B8C0D1E09 /* PlaybackTimerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackTimerTests.swift; sourceTree = "<group>"; };
+		7A1C0E5B9D2F4A6B8C0D1E13 /* TipJarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TipJarTests.swift; sourceTree = "<group>"; };
+		7A1C0E5B9D2F4A6B8C0D1E15 /* Tips.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Tips.storekit; sourceTree = "<group>"; };
 		5C1E7A2B3D4F6A8B9C0D1E04 /* ToneSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToneSettingsTests.swift; sourceTree = "<group>"; };
 		7D2F8A3C4B5E6F7081920A04 /* MusicalNoteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicalNoteTests.swift; sourceTree = "<group>"; };
 		7D2F8A3C4B5E6F7081920A08 /* ChordTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordTests.swift; sourceTree = "<group>"; };
@@ -297,6 +301,8 @@
 				5E1A2B3C4D5E6F7081920A04 /* ReviewRequestTests.swift */,
 				7A1C0E5B9D2F4A6B8C0D1E04 /* BackgroundPlaybackTests.swift */,
 				7A1C0E5B9D2F4A6B8C0D1E09 /* PlaybackTimerTests.swift */,
+				7A1C0E5B9D2F4A6B8C0D1E13 /* TipJarTests.swift */,
+				7A1C0E5B9D2F4A6B8C0D1E15 /* Tips.storekit */,
 				5C1E7A2B3D4F6A8B9C0D1E04 /* ToneSettingsTests.swift */,
 				7D2F8A3C4B5E6F7081920A04 /* MusicalNoteTests.swift */,
 				7D2F8A3C4B5E6F7081920A08 /* ChordTests.swift */,
@@ -458,6 +464,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7A1C0E5B9D2F4A6B8C0D1E14 /* Tips.storekit in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -528,6 +535,7 @@
 				5E1A2B3C4D5E6F7081920A03 /* ReviewRequestTests.swift in Sources */,
 				7A1C0E5B9D2F4A6B8C0D1E03 /* BackgroundPlaybackTests.swift in Sources */,
 				7A1C0E5B9D2F4A6B8C0D1E08 /* PlaybackTimerTests.swift in Sources */,
+				7A1C0E5B9D2F4A6B8C0D1E12 /* TipJarTests.swift in Sources */,
 				5C1E7A2B3D4F6A8B9C0D1E03 /* ToneSettingsTests.swift in Sources */,
 				7D2F8A3C4B5E6F7081920A03 /* MusicalNoteTests.swift in Sources */,
 				7D2F8A3C4B5E6F7081920A07 /* ChordTests.swift in Sources */,
