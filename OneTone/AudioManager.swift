@@ -6,6 +6,9 @@
 //
 
 import AVFoundation
+#if os(iOS)
+import UIKit
+#endif
 
 class AudioManager: ObservableObject {
     /// 出力デバイスが無くサンプルレートが取れない環境向けのフォールバック
@@ -13,6 +16,8 @@ class AudioManager: ObservableObject {
     /// 波形表示・レベルメーター用に保持する出力サンプル数。48kHz で約 170ms 分あり、
     /// 20Hz（1 周期 2400 サンプル）の波形と、メーターの集計窓を十分に取れる
     static let outputHistoryCapacity = 8192
+    /// 止めてから AVAudioEngine を休ませるまでの待ち（秒）。フェードアウト（約 46ms）を鳴らし切ってから休ませる
+    static let engineRestDelay: TimeInterval = 0.2
 
     let audioEngine: AVAudioEngine
     /// 実際の出力に合わせたサンプルレート（出力デバイスが無ければ `fallbackSampleRate`）
@@ -27,6 +32,12 @@ class AudioManager: ObservableObject {
     /// 0...1。以前の固定振幅と同じ 0.5 を初期値にする
     var currentVolume: Double = 0.5
     var currentWaveform: Waveform = .sine
+    /// AVAudioEngine を動かすか（`init(startsEngine:)`）。撮影モードとテストでは動かさない
+    private let managesEngine: Bool
+    /// アプリがバックグラウンドにいるか（iOS）。バックグラウンドで止めている間は AVAudioEngine を休ませる
+    private(set) var isInBackground = false
+    /// 通知の登録。deinit で外す
+    private var observers: [NSObjectProtocol] = []
 
     // レンダーブロックはリアルタイムスレッドで動き、ロックやメモリ確保ができない。
     // そのため状態は init で確保したポインタに置き、メインスレッドは値の書き込みだけを行う
@@ -41,6 +52,7 @@ class AudioManager: ObservableObject {
     /// - Parameter startsEngine: false にすると AVAudioEngine を動かさない（音は出ず、レンダーブロックも呼ばれない）。
     ///   スクリーンショットの撮影モードで、`presentAsPlaying` により表示だけを再生中にするときに使う
     init(startsEngine: Bool = true) {
+        managesEngine = startsEngine
         // セッションを有効にしてから出力フォーマットを読まないと、iOS でサンプルレートが確定しない
         Self.configureAudioSession()
         audioEngine = AVAudioEngine()
@@ -86,6 +98,7 @@ class AudioManager: ObservableObject {
         audioEngine.attach(sourceNode)
         audioEngine.connect(sourceNode, to: audioEngine.mainMixerNode, format: format)
         guard startsEngine else { return }
+        observeSystemEvents()
         do {
             try audioEngine.start()
         } catch {
@@ -94,6 +107,7 @@ class AudioManager: ObservableObject {
     }
 
     deinit {
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
         // レンダーブロックがポインタを参照しなくなってから解放する
         audioEngine.stop()
         synthesizer.deallocate()
@@ -166,12 +180,78 @@ class AudioManager: ObservableObject {
         #endif
     }
 
+    /// AVAudioEngine を動かし続けるか。前面にいる間は止めていても動かしておき（PLAY ですぐ鳴らすため）、
+    /// バックグラウンドでは鳴らしている間だけ動かす。無音のままエンジンが動いていると、iOS はアプリを止めず電池を使い続ける
+    var shouldRunEngine: Bool {
+        !isInBackground || isPlaying
+    }
+
+    /// 止まっていれば AVAudioEngine を動かす。バックグラウンドで休ませたあと・割り込みのあと・出力の構成が変わって止まったあとに使う
+    func startEngineIfNeeded() {
+        guard managesEngine, !audioEngine.isRunning else { return }
+        #if os(iOS)
+        // 割り込みのあとはセッションが無効になっているので、有効にし直してから動かす
+        do {
+            try AVAudioSession.sharedInstance().setActive(true)
+        } catch {
+            print("AVAudioSession を有効にできませんでした: \(error)")
+        }
+        #endif
+        do {
+            try audioEngine.start()
+        } catch {
+            print("AVAudioEngine の開始に失敗しました: \(error)")
+        }
+    }
+
+    /// バックグラウンドで止めていれば、フェードアウトを鳴らし切ってから AVAudioEngine を休ませる
+    private func restEngineIfIdle() {
+        guard managesEngine, !shouldRunEngine else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.engineRestDelay) { [weak self] in
+            // 待っている間に鳴らし直したり、前面に戻ったりしていたら休ませない
+            guard let self, !self.shouldRunEngine, self.audioEngine.isRunning else { return }
+            self.audioEngine.pause()
+        }
+    }
+
+    /// アプリがバックグラウンドに移った。止めていればエンジンを休ませ、鳴らしていればそのまま鳴らし続ける
+    func didEnterBackground() {
+        isInBackground = true
+        restEngineIfIdle()
+    }
+
+    /// アプリが前面に戻った。PLAY ですぐ鳴らせるよう、休ませていたエンジンを動かす
+    func willEnterForeground() {
+        isInBackground = false
+        startEngineIfNeeded()
+    }
+
+    /// アプリの前面・バックグラウンドの切り替え、割り込み、出力の変化を受け取る
+    private func observeSystemEvents() {
+        let center = NotificationCenter.default
+        // 出力の構成が変わる（Bluetooth のイヤホンをつなぐなど）とエンジンが止まる。鳴らしている途中なら動かし直す。
+        // 止めている間は、次に PLAY を押したときに動かす（`playTone(frequencies:)`）
+        observers.append(center.addObserver(forName: .AVAudioEngineConfigurationChange, object: audioEngine, queue: .main) { [weak self] _ in
+            guard let self, self.isPlaying else { return }
+            self.startEngineIfNeeded()
+        })
+        #if os(iOS)
+        observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.didEnterBackground()
+        })
+        observers.append(center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.willEnterForeground()
+        })
+        #endif
+    }
+
     func playTone(frequency: Double) {
         playTone(frequencies: ToneFrequencies(frequency))
     }
 
-    /// 和音（最大 3 音）を鳴らす
+    /// 和音（最大 3 音）を鳴らす。エンジンが止まっていれば（バックグラウンドで休ませた・割り込まれたなど）動かしてから鳴らす
     func playTone(frequencies: ToneFrequencies) {
+        startEngineIfNeeded()
         updateFrequencies(frequencies)
         isRendering.pointee = true
         isPlaying = true
@@ -207,6 +287,7 @@ class AudioManager: ObservableObject {
     func stopTone() {
         isRendering.pointee = false
         isPlaying = false
+        restEngineIfIdle()
     }
 
     /// スクリーンショットの撮影モード用に、音を出さずに表示だけを「再生中」にする。
