@@ -1,5 +1,5 @@
 1. Screen recording
-The app has no account registration, login, user-generated content or paid content, so the typical user flow consists only of the steps in section 3. A screen recording captured on a physical device is provided through our App Review reply in App Store Connect when requested.
+The app has no account registration, login, user-generated content or paid content, so the typical user flow consists only of the steps in section 3. A screen recording from a physical device can be provided on request.
 
 2. Purpose and target audience
 OneTone is a simple tone generator. It plays a steady tone at any frequency from 20 Hz to 20,000 Hz, with a choice of four waveforms (Sine, Square, Triangle, Sawtooth). It can also play a tone by note name (NOTE mode, e.g. A4) or a three-note major or minor chord (CHORD mode, e.g. C or Am).
@@ -9,11 +9,11 @@ OneTone is a simple tone generator. It plays a steady tone at any frequency from
 
 3. How to use the app
 No login or setup is required. All features are available immediately after launch.
-1) Launch the app. On the first launch, a short tutorial opens automatically. Use Next to read it or Skip to close it. It can be reopened at any time with the "?" button at the top left.
+1) Launch the app. On the first launch, a short tutorial opens automatically. It can be reopened at any time with the "?" button at the top left.
 2) The main screen shows the waveform display, the OUTPUT panel and the FREQUENCY panel. Tap PLAY to start the tone. Tap STOP to stop it.
 3) Change the frequency with the knob, the slider, the number field (enter a value in Hz and press Return/Done) or the preset buttons (100 Hz / 440 Hz / 1 kHz / 10 kHz). The tone changes while playing.
 4) Select a waveform: Sine, Square, Triangle or Sawtooth.
-5) Adjust the VOLUME fader. The level meter and the waveform display follow the actual output.
+5) Adjust the VOLUME fader. The level meter and the waveform display follow the actual output. Optionally pick a TIMER (15, 30, 60 or 90 min): when it runs out, the tone fades out over 10 seconds and stops.
 6) Open Settings with the gear button at the top right (on macOS 13, use Settings… in the app menu). Settings contains:
 - FREQUENCY MODE: Hz (default), NOTE or CHORD. In NOTE mode, the FREQUENCY panel selects a note such as A4 and the knob and slider move in semitones. In CHORD mode, it shows chord pads (C, G, Am, ...) and a root / Major / Minor selector, and PLAY plays the three notes of the chord.
 - THEME COLOR: the accent color of the screen (8 colors).

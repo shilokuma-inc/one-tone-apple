@@ -63,6 +63,11 @@ class AudioManager: ObservableObject {
     private let targetVolume: UnsafeMutablePointer<Double>
     private let targetWaveform: UnsafeMutablePointer<Waveform>
     private let isRendering: UnsafeMutablePointer<Bool>
+    /// タイマーで止めるときのフェードアウトの倍率（0...1）。音量に掛けてレンダーブロックに渡す。ふだんは 1。
+    /// 音量の設定（`currentVolume`）は変えずに小さくするため、音量とは別に持つ
+    private let fadeGain: UnsafeMutablePointer<Double>
+    /// タイマーのフェードアウトを進める。フェードアウトしていなければ nil
+    private var fadeOutTimer: Timer?
     /// レンダーブロックが実際に出力したサンプルの写し。UI は `latestOutputSamples(_:)` で描画のたびに読む
     private let outputSamples: SampleRingBuffer
 
@@ -89,6 +94,8 @@ class AudioManager: ObservableObject {
         targetWaveform.initialize(to: currentWaveform)
         isRendering = .allocate(capacity: 1)
         isRendering.initialize(to: false)
+        fadeGain = .allocate(capacity: 1)
+        fadeGain.initialize(to: 1)
         outputSamples = SampleRingBuffer(capacity: Self.outputHistoryCapacity)
 
         let synthesizer = synthesizer
@@ -96,6 +103,7 @@ class AudioManager: ObservableObject {
         let targetVolume = targetVolume
         let targetWaveform = targetWaveform
         let isRendering = isRendering
+        let fadeGain = fadeGain
         let outputSamples = outputSamples
         sourceNode = AVAudioSourceNode { isSilence, _, frameCount, audioBufferList -> OSStatus in
             isSilence.pointee = ObjCBool(AudioManager.render(
@@ -103,7 +111,7 @@ class AudioManager: ObservableObject {
                 into: UnsafeMutableAudioBufferListPointer(audioBufferList),
                 synthesizer: synthesizer,
                 frequencies: targetFrequencies.pointee,
-                volume: targetVolume.pointee,
+                volume: targetVolume.pointee * fadeGain.pointee,
                 waveform: targetWaveform.pointee,
                 isPlaying: isRendering.pointee,
                 outputSamples: outputSamples
@@ -125,6 +133,7 @@ class AudioManager: ObservableObject {
 
     deinit {
         observers.forEach { NotificationCenter.default.removeObserver($0) }
+        fadeOutTimer?.invalidate()
         // レンダーブロックがポインタを参照しなくなってから解放する
         audioEngine.stop()
         synthesizer.deallocate()
@@ -132,6 +141,7 @@ class AudioManager: ObservableObject {
         targetVolume.deallocate()
         targetWaveform.deallocate()
         isRendering.deallocate()
+        fadeGain.deallocate()
         outputSamples.deallocate()
     }
 
@@ -282,6 +292,9 @@ class AudioManager: ObservableObject {
     /// 和音（最大 3 音）を鳴らす。エンジンが止まっていれば（バックグラウンドで休ませた・割り込まれたなど）動かしてから鳴らす
     func playTone(frequencies: ToneFrequencies) {
         startEngineIfNeeded()
+        // タイマーのフェードアウトの途中・直後でも、PLAY では設定どおりの音量で鳴らす
+        endFadeOut()
+        fadeGain.pointee = 1
         updateFrequencies(frequencies)
         isRendering.pointee = true
         isPlaying = true
@@ -320,9 +333,53 @@ class AudioManager: ObservableObject {
     }
 
     func stopTone() {
+        // 倍率はそのまま残す（小さくした音から、いつもの短いフェードアウトで止める）。次の PLAY で 1 に戻す
+        endFadeOut()
         isRendering.pointee = false
         isPlaying = false
         restEngineIfIdle()
+    }
+
+    /// タイマーのフェードアウトの途中か
+    var isFadingOut: Bool { fadeOutTimer != nil }
+
+    /// 今のフェードアウトの倍率（0...1。テスト用）
+    var fadeOutGain: Double { fadeGain.pointee }
+
+    /// `duration` 秒かけて小さくしてから止める（タイマー）。音量の設定（`currentVolume`）は変えない。
+    /// 止めている・すでにフェードアウトしているときは何もしない
+    func fadeOutAndStop(over duration: TimeInterval) {
+        guard isPlaying, fadeOutTimer == nil else { return }
+        // 経過時間は単調に進む時計で測る。端末の時計（`Date`）だと、フェードの途中に時計が戻ったとき進み具合が負になり、音量が元に戻ってしまう。
+        // タイマーの数え方（`PlaybackTimer`。残り時間の表示とそろえて実時間で数える）とは別にしている
+        let start = ProcessInfo.processInfo.systemUptime
+        // バックグラウンドでも鳴らしている間はメインの RunLoop が動くので、画面ロック中も進む
+        let timer = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
+            self?.advanceFadeOut(progress: (ProcessInfo.processInfo.systemUptime - start) / duration)
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        fadeOutTimer = timer
+        advanceFadeOut(progress: 0)
+    }
+
+    /// フェードアウトを `progress`（0...1）まで進める。1 に達したら止める
+    func advanceFadeOut(progress: Double) {
+        guard progress < 1 else {
+            stopTone()
+            return
+        }
+        fadeGain.pointee = FadeOut.gain(progress: progress)
+    }
+
+    /// フェードアウトをやめて、設定どおりの音量に戻す（鳴らしている途中にタイマーを選び直したとき）
+    func cancelFadeOut() {
+        endFadeOut()
+        fadeGain.pointee = 1
+    }
+
+    private func endFadeOut() {
+        fadeOutTimer?.invalidate()
+        fadeOutTimer = nil
     }
 
     #if os(iOS)
@@ -429,6 +486,20 @@ enum Waveform: UInt8, CaseIterable, Identifiable {
         case .sawtooth:
             return phase < 0.5 ? 2 * phase : 2 * phase - 2
         }
+    }
+}
+
+/// タイマーで止めるときのフェードアウトの形。耳で一定の速さで小さくなるよう、dB で直線的に下げる（0dB → -60dB）。
+/// -60dB まで下げたら、いつもの STOP と同じ短いフェードアウトで止める
+enum FadeOut {
+    /// フェードアウトの終わりの大きさ（dB）
+    static let floorDecibels: Double = -60
+
+    /// - Parameter progress: 0（始め）...1（終わり）。範囲外は丸める
+    /// - Returns: 音量に掛ける倍率（1...0.001）
+    static func gain(progress: Double) -> Double {
+        let clamped = min(max(progress, 0), 1)
+        return pow(10, floorDecibels * clamped / 20)
     }
 }
 

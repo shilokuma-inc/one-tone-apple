@@ -15,6 +15,8 @@ struct ContentView: View {
     }
 
     @StateObject private var audioManager: AudioManager
+    /// 決めた時間で音を止めるタイマー。撮影モードでは保存値を読まず OFF にする
+    @StateObject private var playbackTimer: PlaybackTimer
     @State private var frequency: Double
     @State private var frequencyText: String
     @State private var volume: Double
@@ -80,6 +82,7 @@ struct ContentView: View {
             #endif
             return manager
         }())
+        _playbackTimer = StateObject(wrappedValue: PlaybackTimer(defaults: screenshotScene == nil ? defaults : nil))
         _chord = State(initialValue: initial.chord)
         _frequency = State(initialValue: initial.frequency)
         _frequencyText = State(initialValue: FrequencyInput.format(initial.frequency))
@@ -163,6 +166,7 @@ struct ContentView: View {
             show(.default)
         }
         .onAppear {
+            playbackTimer.attach(to: audioManager)
             // 初回起動時だけ自動で出す（撮影モードと -skip-tutorial 付きの起動では出さない）
             if Tutorial.shouldPresentAutomatically(hasSeen: hasSeenTutorial) {
                 openTutorial()
@@ -413,7 +417,7 @@ struct ContentView: View {
         }
     }
     
-    /// 鳴らし方を決める部品（再生／停止・音量とメーター・波形）
+    /// 鳴らし方を決める部品（再生／停止・音量とメーター・波形・タイマー）
     private var outputPanel: some View {
         DeckPanel(title: "OUTPUT") {
             HStack(alignment: .center, spacing: 8) {
@@ -430,6 +434,8 @@ struct ContentView: View {
             LevelMeterView(isPlaying: audioManager.isPlaying, readSamples: audioManager.latestOutputSamples)
             
             WaveformPicker(waveform: waveform, onChange: setWaveform)
+
+            TimerPicker(timer: playbackTimer)
         }
     }
     
