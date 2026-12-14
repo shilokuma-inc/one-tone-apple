@@ -34,6 +34,9 @@ class AudioManager: ObservableObject {
             #endif
         }
     }
+    /// 音が実際に出ているか。AVAudioEngine を動かせなかったときは、`isPlaying` が true でも false。
+    /// エンジンを動かさない撮影モードとテスト（`init(startsEngine: false)`）では常に false
+    var isSounding: Bool { isPlaying && audioEngine.isRunning }
     /// 鳴らす周波数（単音なら 1 つ、和音なら構成音の最大 3 つ）
     private(set) var currentFrequencies = ToneFrequencies(FrequencyInput.defaultFrequency)
     /// 単音の周波数。和音のときは 1 つ目（根音）

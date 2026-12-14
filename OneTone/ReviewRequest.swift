@@ -37,6 +37,34 @@ enum ReviewRequest {
     }
 }
 
+/// 音が鳴り始めてから止めるまでの長さを測る。
+///
+/// `Date` の差で測ると、鳴らしている間に端末の時刻が変わった（手で直した・自動で合わせ直された）ときに長さがずれる。
+/// 時刻の変更に左右されず、スリープの間も進む `ContinuousClock` で測る
+struct PlayStopwatch {
+    /// 測り始めた時点。測っていなければ nil
+    private(set) var startedAt: ContinuousClock.Instant?
+
+    /// 測り始める。すでに測っていれば、始めた時点はそのままにする
+    mutating func start(at now: ContinuousClock.Instant = .now) {
+        guard startedAt == nil else { return }
+        startedAt = now
+    }
+
+    /// 測るのをやめる（長さは読まない）
+    mutating func reset() {
+        startedAt = nil
+    }
+
+    /// 測るのをやめて、始めてからの秒数を返す。測っていなければ 0
+    mutating func stop(at now: ContinuousClock.Instant = .now) -> TimeInterval {
+        defer { startedAt = nil }
+        guard let startedAt else { return 0 }
+        let elapsed = startedAt.duration(to: now)
+        return max(0, Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18)
+    }
+}
+
 /// 起動回数と、最後にお願いしたバージョンの読み書き。テストでは専用の suite の `UserDefaults` を渡す
 struct ReviewRequestStore {
     let defaults: UserDefaults
