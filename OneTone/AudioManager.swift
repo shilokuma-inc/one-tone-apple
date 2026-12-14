@@ -32,11 +32,13 @@ class AudioManager: ObservableObject {
             }
             updateNowPlayingInfo()
             #endif
+            refreshSounding()
         }
     }
-    /// 音が実際に出ているか。AVAudioEngine を動かせなかったときは、`isPlaying` が true でも false。
-    /// エンジンを動かさない撮影モードとテスト（`init(startsEngine: false)`）では常に false
-    var isSounding: Bool { isPlaying && audioEngine.isRunning }
+    /// 音が実際に出ているか。AVAudioEngine を動かせなかった・途中で止まったときは、`isPlaying` が true でも false。
+    /// エンジンを動かさない撮影モードとテスト（`init(startsEngine: false)`）では常に false。
+    /// 再生・停止のときと、エンジンを動かした・止まったと分かったときに更新する（`refreshSounding()`）
+    @Published private(set) var isSounding = false
     /// 鳴らす周波数（単音なら 1 つ、和音なら構成音の最大 3 つ）
     private(set) var currentFrequencies = ToneFrequencies(FrequencyInput.defaultFrequency)
     /// 単音の周波数。和音のときは 1 つ目（根音）
@@ -222,6 +224,20 @@ class AudioManager: ObservableObject {
         } catch {
             print("AVAudioEngine の開始に失敗しました: \(error)")
         }
+        refreshSounding()
+    }
+
+    /// `isSounding` を今の再生状態とエンジンの状態にそろえる。変わったときだけ書き、画面を余計に更新しない
+    private func refreshSounding() {
+        let sounding = Self.isSounding(isPlaying: isPlaying, isEngineRunning: audioEngine.isRunning)
+        if isSounding != sounding {
+            isSounding = sounding
+        }
+    }
+
+    /// 再生中で、かつエンジンが動いているときだけ音が出ている
+    static func isSounding(isPlaying: Bool, isEngineRunning: Bool) -> Bool {
+        isPlaying && isEngineRunning
     }
 
     /// バックグラウンドで止めていれば、フェードアウトを鳴らし切ってから AVAudioEngine を休ませる
@@ -252,7 +268,10 @@ class AudioManager: ObservableObject {
         // 出力の構成が変わる（Bluetooth のイヤホンをつなぐなど）とエンジンが止まる。鳴らしている途中なら動かし直す。
         // 止めている間は、次に PLAY を押したときに動かす（`playTone(frequencies:)`）
         observers.append(center.addObserver(forName: .AVAudioEngineConfigurationChange, object: audioEngine, queue: .main) { [weak self] _ in
-            guard let self, self.isPlaying else { return }
+            guard let self else { return }
+            // エンジンが止まった時点で「音が出ていない」にする。動かし直せれば `startEngineIfNeeded()` が戻す
+            self.refreshSounding()
+            guard self.isPlaying else { return }
             self.startEngineIfNeeded()
         })
         #if os(iOS)

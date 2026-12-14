@@ -37,30 +37,44 @@ enum ReviewRequest {
     }
 }
 
-/// 音が鳴り始めてから止めるまでの長さを測る。
+/// 音が出ていた時間を、止めるまで足し合わせて測る。音が途切れた間は `pause` で外す。
 ///
 /// `Date` の差で測ると、鳴らしている間に端末の時刻が変わった（手で直した・自動で合わせ直された）ときに長さがずれる。
 /// 時刻の変更に左右されず、スリープの間も進む `ContinuousClock` で測る
 struct PlayStopwatch {
     /// 測り始めた時点。測っていなければ nil
     private(set) var startedAt: ContinuousClock.Instant?
+    /// `pause` までに測り終えた秒数の合計
+    private(set) var accumulated: TimeInterval = 0
 
-    /// 測り始める。すでに測っていれば、始めた時点はそのままにする
+    /// 測り始める（`pause` のあとは続きから）。すでに測っていれば、始めた時点はそのままにする
     mutating func start(at now: ContinuousClock.Instant = .now) {
         guard startedAt == nil else { return }
         startedAt = now
     }
 
-    /// 測るのをやめる（長さは読まない）
-    mutating func reset() {
-        startedAt = nil
+    /// 測るのを休む。ここまでの長さは残し、次の `start` で続きから測る
+    mutating func pause(at now: ContinuousClock.Instant = .now) {
+        guard let startedAt else { return }
+        accumulated += Self.seconds(from: startedAt, to: now)
+        self.startedAt = nil
     }
 
-    /// 測るのをやめて、始めてからの秒数を返す。測っていなければ 0
+    /// 測るのをやめて、ここまでの長さを捨てる
+    mutating func reset() {
+        startedAt = nil
+        accumulated = 0
+    }
+
+    /// 測るのをやめて、測っていた秒数の合計を返す。測っていなければ 0
     mutating func stop(at now: ContinuousClock.Instant = .now) -> TimeInterval {
-        defer { startedAt = nil }
-        guard let startedAt else { return 0 }
-        let elapsed = startedAt.duration(to: now)
+        pause(at: now)
+        defer { reset() }
+        return accumulated
+    }
+
+    private static func seconds(from start: ContinuousClock.Instant, to end: ContinuousClock.Instant) -> TimeInterval {
+        let elapsed = start.duration(to: end)
         return max(0, Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18)
     }
 }
