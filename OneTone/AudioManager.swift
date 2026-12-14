@@ -242,6 +242,19 @@ class AudioManager: ObservableObject {
         observers.append(center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
             self?.willEnterForeground()
         })
+        // 電話・ほかのアプリの再生などで割り込まれると、システムがエンジンを止める。画面が再生中のまま音だけ止まらないよう、止めた状態にそろえる。
+        // 割り込みが終わっても自動では鳴らし直さない（思わぬときに音が出ないように）
+        observers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: AVAudioSession.sharedInstance(), queue: .main) { [weak self] notification in
+            guard let rawType = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  AVAudioSession.InterruptionType(rawValue: rawType) == .began else { return }
+            self?.stopTone()
+        })
+        // イヤホンが抜けたら止める（そのまま鳴らすと、急にスピーカーから音が出る）
+        observers.append(center.addObserver(forName: AVAudioSession.routeChangeNotification, object: AVAudioSession.sharedInstance(), queue: .main) { [weak self] notification in
+            guard let rawReason = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+                  AVAudioSession.RouteChangeReason(rawValue: rawReason) == .oldDeviceUnavailable else { return }
+            self?.stopTone()
+        })
         #endif
     }
 

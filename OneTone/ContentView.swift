@@ -107,6 +107,15 @@ struct ContentView: View {
             }
             audioManager.updateFrequencies(prepared.frequencies(for: mode))
         }
+        // ロック画面からの再生・停止や、割り込み・イヤホンが抜けたことで止まったときも、PLAY を押した時刻をそろえる
+        // （画面の STOP で止めたときは `stop()` が先に時刻を読んでいる）
+        .onValueChange(of: audioManager.isPlaying) { isPlaying in
+            if !isPlaying {
+                playStartedAt = nil
+            } else if playStartedAt == nil {
+                playStartedAt = .now
+            }
+        }
         #if os(iOS)
         .sheet(isPresented: $isShowingSettings) {
             NavigationStack {
