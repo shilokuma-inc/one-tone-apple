@@ -2107,6 +2107,76 @@
         }
       }
     },
+    "One Tone is free with no ads. If you enjoy it, you can leave a tip to support its development. Tips don't unlock any features." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One Tone は無料で、広告もありません。気に入っていただけたら、チップで開発を応援していただけるとうれしいです。チップで使える機能が増えることはありません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One Tone 免费且没有广告。如果你喜欢，可以通过打赏来支持开发。打赏不会解锁任何功能。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One Tone 免費且沒有廣告。如果你喜歡，可以透過打賞來支持開發。打賞不會解鎖任何功能。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One Tone은 무료이며 광고가 없습니다. 마음에 드셨다면 팁으로 개발을 응원해 주세요. 팁으로 잠금 해제되는 기능은 없습니다."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One Tone es gratis y no tiene anuncios. Si te gusta, puedes dejar una propina para apoyar su desarrollo. Las propinas no desbloquean ninguna función."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One Tone est gratuit et sans publicité. Si vous l’appréciez, vous pouvez laisser un pourboire pour soutenir son développement. Les pourboires ne débloquent aucune fonctionnalité."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One Tone ist kostenlos und werbefrei. Wenn dir die App gefällt, kannst du ihre Entwicklung mit einem Trinkgeld unterstützen. Trinkgelder schalten keine Funktionen frei."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One Tone è gratuita e senza pubblicità. Se ti piace, puoi lasciare una mancia per sostenerne lo sviluppo. Le mance non sbloccano alcuna funzione."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O One Tone é gratuito e não tem anúncios. Se você gostar, pode deixar uma gorjeta para apoiar o desenvolvimento. As gorjetas não desbloqueiam nenhum recurso."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One Tone бесплатен и без рекламы. Если приложение вам нравится, вы можете поддержать его разработку чаевыми. Чаевые не открывают никаких функций."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One Tone gratis dan tanpa iklan. Jika Anda menyukainya, Anda dapat memberi tip untuk mendukung pengembangannya. Tip tidak membuka fitur apa pun."
+          }
+        }
+      }
+    },
     "One Tone plays a single tone at the exact frequency you choose. Use it to test speakers and headphones, tune instruments, or explore how sound works." : {
       "localizations" : {
         "de" : {
@@ -4423,6 +4493,76 @@
         }
       }
     },
+    "Thank you for your support!" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "応援ありがとうございます！"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "感谢你的支持！"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "感謝你的支持！"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "응원해 주셔서 감사합니다!"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Gracias por tu apoyo!"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merci pour votre soutien !"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danke für deine Unterstützung!"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grazie per il tuo supporto!"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obrigado pelo seu apoio!"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спасибо за вашу поддержку!"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terima kasih atas dukungan Anda!"
+          }
+        }
+      }
+    },
     "The contents of this app may not be copied or redistributed without permission." : {
       "localizations" : {
         "ja" : {
@@ -4699,6 +4839,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Timer mati"
+          }
+        }
+      }
+    },
+    "Tips aren't available right now." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在、チップはご利用いただけません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前无法使用打赏。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前無法使用打賞。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금은 팁을 이용할 수 없습니다."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las propinas no están disponibles en este momento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les pourboires ne sont pas disponibles pour le moment."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trinkgelder sind gerade nicht verfügbar."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mance non sono disponibili al momento."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As gorjetas não estão disponíveis no momento."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чаевые сейчас недоступны."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tip tidak tersedia saat ini."
           }
         }
       }
@@ -5189,6 +5399,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "黃色"
+          }
+        }
+      }
+    },
+    "Your tip is waiting for approval." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チップは承認待ちです。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的打赏正在等待批准。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的打賞正在等待核准。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "팁이 승인을 기다리고 있습니다."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu propina está pendiente de aprobación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre pourboire est en attente d’approbation."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Trinkgeld wartet auf Genehmigung."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua mancia è in attesa di approvazione."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua gorjeta está aguardando aprovação."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваши чаевые ожидают одобрения."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tip Anda sedang menunggu persetujuan."
           }
         }
       }
