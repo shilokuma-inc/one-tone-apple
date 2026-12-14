@@ -1,33 +1,34 @@
 1. Screen recording
-The app has no account registration, login, user-generated content or paid content, so the typical user flow consists only of the steps in section 3. A screen recording from a physical device can be provided on request.
+The app has no account registration, login or user-generated content, and nothing is behind a paywall, so the typical user flow consists only of the steps in section 3. A screen recording from a physical device can be provided on request.
 
 2. Purpose and target audience
 OneTone is a simple tone generator. It plays a steady tone at any frequency from 20 Hz to 20,000 Hz, with a choice of four waveforms (Sine, Square, Triangle, Sawtooth). It can also play a tone by note name (NOTE mode, e.g. A4) or a three-note major or minor chord (CHORD mode, e.g. C or Am).
 - Purpose: to provide a constant, distraction-free tone that helps users focus or relax while working or studying, and a quick reference tone for checking speakers or headphones, tuning instruments (e.g. 440 Hz), and learning about pitch, chords and waveforms.
 - Target audience: students and people who want a background tone to concentrate, musicians, and audio hobbyists.
-- Value: it starts in one tap with no setup, works fully offline, and shows the actual output on an oscilloscope-style waveform display and a level meter.
+- Value: it starts in one tap with no setup, works offline, and shows the actual output on a waveform display and a level meter.
 
 3. How to use the app
 No login or setup is required. All features are available immediately after launch.
 1) Launch the app. On the first launch, a short tutorial opens automatically. It can be reopened at any time with the "?" button at the top left.
-2) The main screen shows the waveform display, the OUTPUT panel and the FREQUENCY panel. Tap PLAY to start the tone. Tap STOP to stop it.
+2) The main screen shows the waveform display, the OUTPUT panel and the FREQUENCY panel. Tap PLAY / STOP to start or stop the tone.
 3) Change the frequency with the knob, the slider, the number field (enter a value in Hz and press Return/Done) or the preset buttons (100 Hz / 440 Hz / 1 kHz / 10 kHz). The tone changes while playing.
 4) Select a waveform: Sine, Square, Triangle or Sawtooth.
 5) Adjust the VOLUME fader. The level meter and the waveform display follow the actual output. Optionally pick a TIMER (15, 30, 60 or 90 min): when it runs out, the tone fades out over 10 seconds and stops.
 6) Open Settings with the gear button at the top right (on macOS 13, use Settings… in the app menu). Settings contains:
-- FREQUENCY MODE: Hz (default), NOTE or CHORD. In NOTE mode, the FREQUENCY panel selects a note such as A4 and the knob and slider move in semitones. In CHORD mode, it shows chord pads (C, G, Am, ...) and a root / Major / Minor selector, and PLAY plays the three notes of the chord.
+- FREQUENCY MODE: Hz (default), NOTE or CHORD. NOTE selects a note such as A4 (the knob and slider move in semitones). CHORD shows chord pads (C, G, Am, ...) and a root / Major / Minor selector; PLAY plays the three notes.
 - THEME COLOR: the accent color of the screen (8 colors).
 - APP ICON (iPhone and iPad only): an alternate app icon in each theme color.
+- SUPPORT: optional tips (three consumable in-app purchases). Tips unlock nothing; every feature is free.
 - LICENSES: the license of the bundled logo typeface.
 - RESET: restores the sound settings and the mode to their defaults.
 7) Background audio (iPhone and iPad): the tone keeps playing when the screen is locked or another app is opened, and can be paused or resumed from the Lock Screen and Control Center. A phone call or unplugging headphones stops it.
 Note: the app remembers the last frequency, volume, waveform and mode. If the remembered volume is above 20%, it is lowered to 20% at launch and an alert explains why, to avoid a sudden loud sound. Tones near 20 Hz or 20,000 Hz may be hard to hear on some speakers.
 
 4. External services
-None. The app does not use any external services, SDKs, servers, authentication, payment processors, analytics, advertising or AI services. It does not connect to the network. Sound is generated entirely on the device with Apple's AVFoundation (AVAudioEngine).
+The app uses no external services, SDKs, servers, authentication, analytics, advertising or AI services. The only payment is the optional tip through Apple In-App Purchase (StoreKit), which is also its only network access. Sound is generated entirely on the device with Apple's AVFoundation (AVAudioEngine).
 
 5. Regional differences
 None. The app functions and displays the same content in all regions. The user interface is localized into 12 languages and follows the device language.
 
 6. Regulated industries / third-party material
-Not applicable. The app does not operate in a regulated industry and is not a medical or hearing-test device. All sounds are synthesized by the app. The only third-party material is the Audiowide typeface used in the logo, which is bundled under the SIL Open Font License 1.1; the full license text is shown in Settings > LICENSES.
+Not applicable. The app does not operate in a regulated industry and is not a medical or hearing-test device. The only third-party material is the Audiowide typeface used in the logo, which is bundled under the SIL Open Font License 1.1; the full license text is shown in Settings > LICENSES.

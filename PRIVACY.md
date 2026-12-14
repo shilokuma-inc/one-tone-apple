@@ -1,6 +1,6 @@
 # プライバシーポリシー / Privacy Policy
 
-最終更新日 / Last updated: 2026-09-28
+最終更新日 / Last updated: 2026-12-15
 
 ## 日本語
 
@@ -11,7 +11,13 @@ OneTone（以下「本アプリ」）は、利用者のプライバシーを尊�
 
 - アカウント登録やログインはありません
 - 利用状況の分析（アナリティクス）や広告の仕組みは組み込んでいません
-- 本アプリは通信を行わず、データを外部に送信しません
+- 本アプリがデータを外部に送信することはありません
+
+### アプリ内課金（チップ）
+設定画面の「SUPPORT」から、任意でチップ（アプリ内課金）を送ることができます。チップを送っても、使える機能は変わりません。
+
+- 商品の情報の取得と購入のときだけ、Apple の App Store と通信します。それ以外の通信は行いません
+- 購入の処理は Apple が行います。本アプリが支払いの情報や Apple アカウントの情報を受け取ることはありません
 
 ### 端末内での処理
 音の生成はすべて端末内で行われます。本アプリがマイクやカメラ、位置情報、連絡先などにアクセスすることはありません。
@@ -31,7 +37,13 @@ The App does not collect any data, including personal information.
 
 - There is no account registration or sign-in
 - The App does not include any analytics or advertising
-- The App does not connect to the network and does not send any data
+- The App does not send any data off your device
+
+### In-App Purchases (Tips)
+You can optionally leave a tip (an in-app purchase) from SUPPORT in Settings. Tips do not change which features you can use.
+
+- The App connects to Apple's App Store only to load the tip products and to make a purchase. It makes no other network connections
+- Purchases are processed by Apple. The App does not receive your payment information or Apple Account information
 
 ### On-Device Processing
 All sound is generated on your device. The App does not access your microphone, camera, location, contacts or similar information.
