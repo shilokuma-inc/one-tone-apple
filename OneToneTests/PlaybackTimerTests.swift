@@ -98,6 +98,22 @@ final class PlaybackTimerTests: XCTestCase {
         XCTAssertNil(timer.deadline)
     }
 
+    func testFadeOutRunsOnItsOwnAndStops() {
+        let (_, manager) = makeTimer()
+        manager.playTone(frequency: 440)
+        manager.fadeOutAndStop(over: 0.2)
+
+        // フェードは単調に進む時計で測り、メインの RunLoop で進む
+        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+        XCTAssertTrue(manager.isPlaying, "フェードの途中は鳴らし続ける")
+        XCTAssertLessThan(manager.fadeOutGain, 1)
+        XCTAssertGreaterThan(manager.fadeOutGain, FadeOut.gain(progress: 1))
+
+        RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+        XCTAssertFalse(manager.isPlaying, "時間がたったら止める")
+        XCTAssertFalse(manager.isFadingOut)
+    }
+
     func testSelectingDuringFadeOutRestoresVolume() {
         let (timer, manager) = makeTimer()
         timer.select(.minutes15)
