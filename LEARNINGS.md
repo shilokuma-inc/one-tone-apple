@@ -28,6 +28,9 @@
 - SwiftLint はビルドツールプラグイン（SwiftLintPlugins）で入れているので、コマンドラインの `xcodebuild` は、Xcode.app でプラグインを一度信頼していないと信頼確認で止まる。`-skipPackagePluginValidation` で飛ばせるが、未確認の PR をチェックアウトしたときに付けるとそのプラグインを確認なしで動かすことになるので、手元のスクリプト（`capture_*.sh` / `sync_string_catalogs.py`）は `SKIP_PACKAGE_PLUGIN_VALIDATION=1` を付けたときだけ付ける。CI は `defaults write com.apple.dt.Xcode IDESkipPackagePluginFingerprintValidatation -bool YES`。DerivedData の `SourcePackages/artifacts` にある `swiftlint` を単体で動かすときは `DEVELOPER_DIR` を Xcode.app に向けないと sourcekitdInProc が読めずに落ちる（2026-10-07）
 - asset catalog の画像セットは、`locale` の無い画像（既定）と `"locale" : "ja"` などを付けた画像を同じ Contents.json に並べ、`"properties" : { "localizable" : true }` を付けると言語ごとに出し分けられる（macOS / iOS とも actool が受け付け、`assetutil --info` で Localization ごとの rendition になる）。対応外の言語の端末では既定の画像が出る（2026-10-07）
 - macOS の Deployment Target は、プロジェクトのビルド設定が 14.3、アプリ（`OneTone`）のターゲットが 13.0（ターゲットの値が効く。テストのターゲットは 14.3）。`SettingsLink` / `openSettings` など macOS 14 からの API をそのまま書くと、macOS のビルドが `is only available in macOS 14.0 or newer` で落ちる。`if #available(macOS 14.0, *)` で分ける（2026-10-12）
+- 生成する Info.plist（`GENERATE_INFOPLIST_FILE = YES`）では、`INFOPLIST_KEY_UIBackgroundModes` をビルド設定に書いても Info.plist に出ない（Xcode 26.6 の生成キーの一覧に無い。ビルド設定は解決されるので気づきにくい）。iOS だけ `INFOPLIST_FILE[sdk=iphone*]` で `OneTone/Info-iOS.plist` を読ませると、生成するキーと合わさって入る。入ったかは成果物の `Info.plist` を `plutil -p` で見る（2026-12-14）
+- macOS の Unit テストを全件流すと、ビルドし直したあと `testAppCopyrightMatchesRepositoryLicense` がデスクトップにある LICENSE の読み取りの許可（TCC）の確認待ちになり、CPU 0% のまま止まる（アドホック署名なので、ビルドのたびに許可が外れる）。手元では `-skip-testing:OneToneTests/OneToneTests/testAppCopyrightMatchesRepositoryLicense` を付ける。止まったかは `sample <pid>` でそのテストの行にいるかを見る（2026-12-14）
+- `SKTestSession` を使う macOS の Unit テストはアプリのサンドボックスの中で動くので、テストから `/tmp` などにファイルを書けない。画像を取り出すときは `XCTAttachment` にして `xcrun xcresulttool export attachments` で取り出す（2026-12-14）
 
 ## ローカライズ
 
@@ -86,6 +89,7 @@
 
 - `workflow_dispatch` だけのワークフローは、既定ブランチに無いと `gh workflow run` / REST API から起動できない（404）。一度でも実行されれば登録されて `--ref <ブランチ>` で起動できるので、新規に足すときは一時的に PR ブランチへの `push` トリガーを付けて 1 回動かし、登録後に外す（2026-10-05）
 - ランナーの bash 3.2 では、`set -u` の unbound variable で止まったときに EXIT トラップへ終了コード 0 が渡り、`trap cleanup EXIT` があるとステップが成功扱いになる。`$VAR` の直後に全角文字を置かない（`${VAR}` にする）のに加え、スクリプトの最後で立てる FINISHED フラグをトラップで見て、立っていなければ 1 で終える（2026-10-05）
+- macOS のジョブが「The job was not acquired by Runner of type hosted even after multiple attempts」（注記に macOS arm64 の capacity constraints）で、ステップが 1 つも動かないまま 15 分で cancelled になることがある。`gh pr checks` では fail に見えるので、ジョブの `conclusion` と注記（`check-runs/<id>/annotations`）で見分け、`gh run rerun <run> --failed` で再実行する。2026-12-14 の夜は 3 回続けて同じだった（2026-12-14）
 
 ## App Store Connect
 
@@ -107,3 +111,7 @@
 - このプロジェクトの `project.pbxproj` は同期フォルダではないので、`.icon` は PBXFileReference（`lastKnownFileType = folder.iconcomposer.icon`）・PBXBuildFile・グループ・Resources に足す。足せば `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` のまま `.icon` が使われ、`Assets.xcassets` の代替アイコンとも同居できる（Info.plist の `CFBundleAlternateIcons` に 8 色が残る）。旧 OS 向けに、iOS は `AppIcon60x60@2x.png` と `Assets.car` のライト / ダーク / ティントの画像、macOS は角丸・余白・影の付いた `AppIcon.icns` が書き出される（2026-10-12）
 - `.icon` は iOS の代替アイコンにも使える。`AppIcon-<名前>.icon` を足して（PBXFileReference などは既定の `.icon` と同じ）`ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES` に名前を書くと、iOS 18 向けにもライト / ダーク / ティントの画像が書き出され、`Info.plist` の `CFBundleAlternateIcons` に入る。macOS のビルドでは、代替の `.icon` は `Assets.car` に入らない（サイズも変わらない）（2026-10-12）
 - アイコンの組み込みは、`xcodebuild` を通さなくても `xcrun actool OneTone/Assets.xcassets OneTone/AppIcon.icon OneTone/AppIcon-*.icon --compile <出力> --platform iphonesimulator --minimum-deployment-target 18.0 --target-device iphone --target-device ipad --app-icon AppIcon --alternate-app-icon AppIcon-<色>（色の数だけ） --output-partial-info-plist <出力>/partial.plist` でコンパイルし、`xcrun assetutil --info <出力>/Assets.car` と `partial.plist` で確かめられる（2026-10-12）
+
+## バックグラウンド再生・ロック画面
+
+- Simulator ではロック画面・コントロールセンターに「再生中」（`MPNowPlayingInfoCenter`）が出ない。バックグラウンドで鳴り続けているかは、ホームに戻してからアプリのプロセスの CPU 使用率（`ps -axo pid,stat,pcpu,comm`）で見る（鳴らしている間は 10〜25%、止めてエンジンを休ませると 0.5% 前後）。ロック画面の表示・電話の割り込み・イヤホンを外したときは実機で確かめる（2026-12-14）

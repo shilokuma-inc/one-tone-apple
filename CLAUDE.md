@@ -45,7 +45,7 @@ xcodebuild test -project OneTone.xcodeproj -scheme OneTone -destination 'platfor
 
 ### 訳さない文言
 
-大文字のラベル（`PLAY` / `STOP` / `VOLUME` / `LEVEL` / `FREQUENCY` / `OUTPUT` / `TIMER` と、その選択肢の `OFF` / `FREQUENCY MODE` と、その選択肢の `NOTE` / `CHORD` など）、波形名（Sine / Square / Triangle / Sawtooth）、アプリ名「One Tone」、単位記号（Hz / kHz / dB）、
+大文字のラベル（`PLAY` / `STOP` / `VOLUME` / `LEVEL` / `FREQUENCY` / `OUTPUT` / `TIMER` と、その選択肢の `OFF` / `SUPPORT` / `FREQUENCY MODE` と、その選択肢の `NOTE` / `CHORD` など）、波形名（Sine / Square / Triangle / Sawtooth）、アプリ名「One Tone」、単位記号（Hz / kHz / dB）、
 音名・コード名（`C` / `C#` / `A4` / `F#5` / `Am` / `F#m` など。12 平均律のシャープ表記。Discussion #219 Q6）は全言語で英語のまま出す。
 
 - `Text(verbatim: "PLAY")` で書く（catalog に載らないので訳の欠けにならない）
@@ -146,6 +146,24 @@ swiftc -O -parse-as-library Tools/draw_app_icon.swift OneTone/AppIconDesign.swif
   音量 → 縮む深さ、周波数 → 速さ（対数）、波形 → 動きの形、和音 → 構成音の比でバーごとの速さを変える。文字の色相の揺れと発光は今までどおり。
   速さ・深さの値は `Theme.LogoMotion`。どのバーも 1 秒に 3 往復を超えない（`maxBarRate`。点滅に見えないため）。停止中・Reduce Motion・撮影モードではアイコンの形で止まる
 - 書体名・著作権表示・ライセンスの全文・パネル名 `LICENSES` は訳さない（`Text(verbatim:)`）。全文は表示のときだけ段落の中の改行をつなぐ（`LicenseText.reflowed`。データは原文のまま）
+
+## チップ（アプリ内課金）
+
+収益化は「主な機能を課金で縛らない・広告を入れない」方針で、応援したい人だけが払えるチップだけを置いている（#356）。
+有料の機能・広告・購入をすすめる表示（起動時・再生中・停止時など）を足すときは、先に方針を決め直す。
+
+| もの | 場所 |
+| --- | --- |
+| 商品 ID（`Tip`）・読み込みと購入（`TipJar`）・設定画面の `SUPPORT` のパネル（`TipJarSection`） | `OneTone/TipJar.swift` |
+| 終わっていない取引を終わらせる見張り（起動時に 1 回始める） | `OneTone/OneToneApp.swift` |
+| テスト用の StoreKit の設定（商品 ID は App Store Connect と同じ） | `OneToneTests/Tips.storekit` |
+
+- 商品は消耗型の 3 つ（`ml.mrs1669.OneToneApp.tip.small` / `.medium` / `.large`）。買っても何も解放しないので、復元のボタンは無い。商品 ID は変えない
+- 名前と値段は App Store Connect の値（言語・地域ごと）をそのまま出す。商品の名前・説明の 12 言語は App Store Connect で入れる（catalog には無い）
+- Unit テストは `SKTestSession` で商品の読み込みだけを確かめる。コマンドラインのテスト実行では購入が確認待ちのまま止まるので、購入は TestFlight の Sandbox で確かめる。
+  `Tips.storekit` の `version` は 3.0 にする（4.0 にするとコマンドラインのテストで商品が 0 件になった）
+- Xcode で購入を試すときは、手元の scheme の Run > Options > StoreKit Configuration に `Tips.storekit` を選ぶ（scheme は共有していない）
+- 購入のときだけ App Store と通信する。`PRIVACY.md` と審査メモはその前提で書いている（審査メモは上限 4000 字の手前なので、足すときは言い回しを詰める）
 
 ## ブランチ運用・規約
 

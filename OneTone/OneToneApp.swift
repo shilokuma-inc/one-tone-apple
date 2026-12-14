@@ -9,6 +9,9 @@ import SwiftUI
 
 @main
 struct OneToneApp: App {
+    /// 終わっていないチップの取引を終わらせ続ける（`TipJar.observeTransactions()`）。撮影モードでは動かさない
+    private let transactionObserver: Task<Void, Never>?
+
     init() {
         // ロゴの書体は Data Set から登録して使うので、最初の画面（macOS の撮影モードの画面外の描画を含む）を描く前に登録しておく
         LogoFont.registerIfNeeded()
@@ -16,6 +19,7 @@ struct OneToneApp: App {
         if !ScreenshotDemo.isEnabled {
             ReviewRequestStore().recordLaunch()
         }
+        transactionObserver = ScreenshotDemo.isEnabled ? nil : TipJar.observeTransactions()
         #if os(macOS)
         // 撮影モードで保存先が指定されていれば、ウィンドウを出さずに画面を PNG に描いて終了する
         ScreenshotDemo.renderIfRequested()

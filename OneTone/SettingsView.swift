@@ -26,6 +26,10 @@ struct SettingsView: View {
                     AppIconPicker()
                 }
                 #endif
+                // 応援したい人だけが払えるチップ（#356）。買っても何も解放されない。ほかの画面では購入をすすめない
+                DeckPanel(title: "SUPPORT") {
+                    TipJarSection()
+                }
                 // このアプリ自身の著作権表示を先に出し、線で区切ってから同梱した書体のライセンス表記（OFL の条件）を出す。
                 // 名前・著作権表示・全文は訳さない
                 DeckPanel(title: "LICENSES") {

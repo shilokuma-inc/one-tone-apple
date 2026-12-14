@@ -67,6 +67,21 @@ final class OneToneUITests: XCTestCase {
     }
     #endif
 
+    /// 設定画面に SUPPORT（チップ）のパネルがあり、何も解放しないことの説明が出ること。
+    /// テストの実行では商品を読めない（App Store Connect の商品・StoreKit の設定ファイルが無い）ので、商品のボタンは確かめない
+    func testSettingsShowsSupportPanel() throws {
+        let app = XCUIApplication()
+        app.launchArguments.append("-skip-tutorial")
+        app.launch()
+
+        app.buttons["gearshape"].firstMatch.tap()
+
+        XCTAssertTrue(app.staticTexts["SUPPORT"].firstMatch.waitForExistence(timeout: 5))
+        let description = app.staticTexts["tipJarDescription"].firstMatch
+        XCTAssertTrue(description.waitForExistence(timeout: 5))
+        attachScreenshot(of: app, showing: "tipJarDescription", named: "settings-support")
+    }
+
     /// 設定画面の LICENSES に、このアプリの著作権表示と同梱の書体のライセンス表記があり、ライセンスの全文を開けること。
     /// PR に載せる画像のため、パネルと全文のスクリーンショットを残す
     func testSettingsShowsFontLicense() throws {
