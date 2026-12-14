@@ -26,8 +26,13 @@ struct SettingsView: View {
                     AppIconPicker()
                 }
                 #endif
-                // 同梱した書体のライセンス表記（OFL の条件）。名前・著作権表示・全文は訳さない
+                // このアプリ自身の著作権表示を先に出し、線で区切ってから同梱した書体のライセンス表記（OFL の条件）を出す。
+                // 名前・著作権表示・全文は訳さない
                 DeckPanel(title: "LICENSES") {
+                    AppCopyrightSection()
+                    Divider()
+                        .overlay(Theme.surfaceRaised)
+                        .padding(.vertical, 4)
                     LogoFontLicenseSection()
                 }
                 // RESET は常に最後に置く（Discussion #169）。設定項目を足すときもこれより上に足す
@@ -107,6 +112,35 @@ struct ToneSettingsResetButton: View {
         } message: {
             Text(ToneSettingsResetConfirmation.message)
         }
+    }
+}
+
+/// このアプリの著作権表示。年と名義はリポジトリの `LICENSE` と同じにする（App Store の掲載情報には著作権表示の設定が無い）。
+/// 画面に出す文字はここの 1 か所だけに持ち、ほかの場所に同じ文字を書かない
+enum AppCopyright {
+    /// 年と名義
+    static let holder = "© 2024 Takumi Muraishi"
+    /// 画面に出す著作権表示（訳さない）
+    static let notice = "\(holder). All rights reserved."
+}
+
+/// このアプリの著作権表示と、複製・再配布ができないことの説明。著作権表示は訳さず（`Text(verbatim:)`）、説明だけ端末の言語で出す
+struct AppCopyrightSection: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(verbatim: AppCopyright.notice)
+                .font(.system(.callout, design: .rounded).weight(.semibold))
+                .foregroundStyle(Theme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("appCopyrightNotice")
+            Text("The contents of this app may not be copied or redistributed without permission.")
+                .font(.system(.caption, design: .rounded))
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("appCopyrightDescription")
+        }
+        .padding(4)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -419,6 +453,10 @@ private struct AppIconLabel: View {
 
 #Preview("LICENSES") {
     DeckPanel(title: "LICENSES") {
+        AppCopyrightSection()
+        Divider()
+            .overlay(Theme.surfaceRaised)
+            .padding(.vertical, 4)
         LogoFontLicenseSection()
     }
     .padding()
