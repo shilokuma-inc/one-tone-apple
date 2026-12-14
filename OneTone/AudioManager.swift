@@ -350,10 +350,12 @@ class AudioManager: ObservableObject {
     /// 止めている・すでにフェードアウトしているときは何もしない
     func fadeOutAndStop(over duration: TimeInterval) {
         guard isPlaying, fadeOutTimer == nil else { return }
-        let start = Date()
+        // 経過時間は単調に進む時計で測る。端末の時計（`Date`）だと、フェードの途中に時計が戻ったとき進み具合が負になり、音量が元に戻ってしまう。
+        // タイマーの数え方（`PlaybackTimer`。残り時間の表示とそろえて実時間で数える）とは別にしている
+        let start = ProcessInfo.processInfo.systemUptime
         // バックグラウンドでも鳴らしている間はメインの RunLoop が動くので、画面ロック中も進む
         let timer = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
-            self?.advanceFadeOut(progress: Date().timeIntervalSince(start) / duration)
+            self?.advanceFadeOut(progress: (ProcessInfo.processInfo.systemUptime - start) / duration)
         }
         RunLoop.main.add(timer, forMode: .common)
         fadeOutTimer = timer
