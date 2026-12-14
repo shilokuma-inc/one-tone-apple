@@ -45,18 +45,15 @@ final class ReviewRequestTests: XCTestCase {
 
     // MARK: - 再生時間
 
-    func testStopwatchReturnsZeroWhenNotStarted() {
-        var stopwatch = PlayStopwatch()
-        XCTAssertEqual(stopwatch.stop(), 0)
+    func testStopwatchIsZeroBeforeStart() {
+        XCTAssertEqual(PlayStopwatch().elapsed(), 0)
     }
 
-    func testStopwatchMeasuresFromStartToStop() {
+    func testStopwatchMeasuresFromStart() {
         let start = ContinuousClock.now
         var stopwatch = PlayStopwatch()
         stopwatch.start(at: start)
-        XCTAssertEqual(stopwatch.stop(at: start.advanced(by: .milliseconds(12_500))), 12.5, accuracy: 0.000_001)
-        XCTAssertNil(stopwatch.startedAt, "止めたら測り終える")
-        XCTAssertEqual(stopwatch.stop(at: start.advanced(by: .seconds(60))), 0, "止めたあとは 0")
+        XCTAssertEqual(stopwatch.elapsed(at: start.advanced(by: .milliseconds(12_500))), 12.5, accuracy: 0.000_001)
     }
 
     func testStopwatchKeepsFirstStart() {
@@ -64,70 +61,105 @@ final class ReviewRequestTests: XCTestCase {
         var stopwatch = PlayStopwatch()
         stopwatch.start(at: start)
         stopwatch.start(at: start.advanced(by: .seconds(8)))
-        XCTAssertEqual(stopwatch.stop(at: start.advanced(by: .seconds(10))), 10, accuracy: 0.000_001)
+        XCTAssertEqual(stopwatch.elapsed(at: start.advanced(by: .seconds(10))), 10, accuracy: 0.000_001)
     }
 
-    /// 音が途切れた間は数えず、鳴っていた時間だけを足す
+    /// 休んでいる間は数えず、測っていた時間だけを足す
     func testStopwatchExcludesPausedTime() {
         let start = ContinuousClock.now
         var stopwatch = PlayStopwatch()
         stopwatch.start(at: start)
         stopwatch.pause(at: start.advanced(by: .seconds(2)))
         stopwatch.pause(at: start.advanced(by: .seconds(5)))
+        XCTAssertEqual(stopwatch.elapsed(at: start.advanced(by: .seconds(60))), 2, accuracy: 0.000_001)
         stopwatch.start(at: start.advanced(by: .seconds(11)))
-        XCTAssertEqual(stopwatch.stop(at: start.advanced(by: .seconds(12))), 3, accuracy: 0.000_001)
-        XCTAssertEqual(stopwatch.accumulated, 0, "止めたら合計も捨てる")
+        XCTAssertEqual(stopwatch.elapsed(at: start.advanced(by: .seconds(12))), 3, accuracy: 0.000_001)
     }
 
-    /// 休んだまま止めても、それまでの合計を返す
-    func testStopwatchStopWhilePausedReturnsAccumulated() {
-        let start = ContinuousClock.now
-        var stopwatch = PlayStopwatch()
-        stopwatch.start(at: start)
-        stopwatch.pause(at: start.advanced(by: .seconds(4)))
-        XCTAssertEqual(stopwatch.stop(at: start.advanced(by: .seconds(60))), 4, accuracy: 0.000_001)
-    }
-
-    func testStopwatchResetDiscardsPlay() {
+    func testStopwatchResetDiscardsEverything() {
         let start = ContinuousClock.now
         var stopwatch = PlayStopwatch()
         stopwatch.start(at: start)
         stopwatch.pause(at: start.advanced(by: .seconds(30)))
+        stopwatch.start(at: start.advanced(by: .seconds(40)))
         stopwatch.reset()
-        XCTAssertEqual(stopwatch.stop(at: start.advanced(by: .seconds(60))), 0)
+        XCTAssertEqual(stopwatch.elapsed(at: start.advanced(by: .seconds(60))), 0)
+    }
+
+    // MARK: - 音が出ていた時間
+
+    private func instant(_ start: ContinuousClock.Instant, _ seconds: Int) -> ContinuousClock.Instant {
+        start.advanced(by: .seconds(seconds))
+    }
+
+    /// 2 秒鳴らす → エンジンが 9 秒止まる → 動かし直して 1 秒鳴らす。数えるのは 3 秒だけ
+    func testSoundedTimeExcludesEngineStop() {
+        let start = ContinuousClock.now
+        var time = SoundedTime()
+        time.update(isPlaying: true, isEngineRunning: true, at: start)
+        XCTAssertTrue(time.isSounding)
+        time.update(isPlaying: true, isEngineRunning: false, at: instant(start, 2))
+        XCTAssertFalse(time.isSounding)
+        // 動かし直しに失敗（状態は変わらない）
+        time.update(isPlaying: true, isEngineRunning: false, at: instant(start, 2))
+        time.update(isPlaying: true, isEngineRunning: true, at: instant(start, 11))
+        XCTAssertTrue(time.isSounding)
+        XCTAssertEqual(time.duration(at: instant(start, 12)), 3, accuracy: 0.000_001)
+    }
+
+    /// エンジンが止まった通知の中ですぐ動かし直せたとき（止まる → 動く が同じ時点）は、途切れずに測り続ける
+    func testSoundedTimeContinuesAcrossImmediateRestart() {
+        let start = ContinuousClock.now
+        var time = SoundedTime()
+        time.update(isPlaying: true, isEngineRunning: true, at: start)
+        time.update(isPlaying: true, isEngineRunning: false, at: instant(start, 4))
+        time.update(isPlaying: true, isEngineRunning: true, at: instant(start, 4))
+        XCTAssertEqual(time.duration(at: instant(start, 12)), 12, accuracy: 0.000_001)
+    }
+
+    /// エンジンを動かせないまま再生中にしても数えず、あとから動いた時点から数える
+    func testSoundedTimeStartsWhenEngineRecovers() {
+        let start = ContinuousClock.now
+        var time = SoundedTime()
+        time.update(isPlaying: true, isEngineRunning: false, at: start)
+        XCTAssertFalse(time.isSounding)
+        XCTAssertEqual(time.duration(at: instant(start, 60)), 0)
+        time.update(isPlaying: true, isEngineRunning: true, at: instant(start, 60))
+        XCTAssertEqual(time.duration(at: instant(start, 72)), 12, accuracy: 0.000_001)
+    }
+
+    /// 止めたあとも直前の再生の長さを読め、次の再生は 0 から測る
+    func testSoundedTimeKeepsLastPlayUntilNextPlay() {
+        let start = ContinuousClock.now
+        var time = SoundedTime()
+        time.update(isPlaying: true, isEngineRunning: true, at: start)
+        time.update(isPlaying: false, isEngineRunning: true, at: instant(start, 12))
+        XCTAssertFalse(time.isSounding)
+        XCTAssertEqual(time.duration(at: instant(start, 100)), 12, accuracy: 0.000_001)
+
+        time.update(isPlaying: true, isEngineRunning: true, at: instant(start, 100))
+        XCTAssertEqual(time.duration(at: instant(start, 103)), 3, accuracy: 0.000_001)
     }
 
     /// 10 秒ちょうどからお願いし、それより短ければお願いしない
-    func testStopwatchDurationDecidesRequestAtTenSeconds() {
+    func testSoundedDurationDecidesRequestAtTenSeconds() {
         let store = ReviewRequestStore(defaults: defaults, currentVersion: "1.3.0")
         for _ in 0..<3 { store.recordLaunch() }
         let start = ContinuousClock.now
-
-        var short = PlayStopwatch()
-        short.start(at: start)
-        XCTAssertFalse(store.shouldRequest(afterPlaying: short.stop(at: start.advanced(by: .milliseconds(9_999)))))
-
-        var exact = PlayStopwatch()
-        exact.start(at: start)
-        XCTAssertTrue(store.shouldRequest(afterPlaying: exact.stop(at: start.advanced(by: .seconds(10)))))
-
-        // 鳴り始めを記録していない（エンジンを動かせなかった）再生は、どれだけ長くてもお願いしない
-        var silent = PlayStopwatch()
-        XCTAssertFalse(store.shouldRequest(afterPlaying: silent.stop(at: start.advanced(by: .seconds(60)))))
+        var time = SoundedTime()
+        time.update(isPlaying: true, isEngineRunning: true, at: start)
+        XCTAssertFalse(store.shouldRequest(afterPlaying: time.duration(at: start.advanced(by: .milliseconds(9_999)))))
+        XCTAssertTrue(store.shouldRequest(afterPlaying: time.duration(at: instant(start, 10))))
     }
 
-    /// エンジンを動かしていない `AudioManager` は、再生中の表示でも音が出ている扱いにしない
+    /// エンジンを動かしていない `AudioManager` は、再生中の表示でも音が出ている扱いにせず、時間も数えない
     func testManagerWithoutEngineIsNotSounding() {
         let manager = AudioManager(startsEngine: false)
         manager.playTone(frequency: 440)
         XCTAssertTrue(manager.isPlaying)
         XCTAssertFalse(manager.isSounding)
-    }
-
-    func testSoundingNeedsBothPlayingAndRunningEngine() {
-        XCTAssertTrue(AudioManager.isSounding(isPlaying: true, isEngineRunning: true))
-        XCTAssertFalse(AudioManager.isSounding(isPlaying: true, isEngineRunning: false))
-        XCTAssertFalse(AudioManager.isSounding(isPlaying: false, isEngineRunning: true))
+        manager.stopTone()
+        XCTAssertEqual(manager.soundedDuration, 0)
     }
 
     // MARK: - 保存
