@@ -67,10 +67,32 @@ final class ReviewRequestTests: XCTestCase {
         XCTAssertEqual(stopwatch.stop(at: start.advanced(by: .seconds(10))), 10, accuracy: 0.000_001)
     }
 
+    /// 音が途切れた間は数えず、鳴っていた時間だけを足す
+    func testStopwatchExcludesPausedTime() {
+        let start = ContinuousClock.now
+        var stopwatch = PlayStopwatch()
+        stopwatch.start(at: start)
+        stopwatch.pause(at: start.advanced(by: .seconds(2)))
+        stopwatch.pause(at: start.advanced(by: .seconds(5)))
+        stopwatch.start(at: start.advanced(by: .seconds(11)))
+        XCTAssertEqual(stopwatch.stop(at: start.advanced(by: .seconds(12))), 3, accuracy: 0.000_001)
+        XCTAssertEqual(stopwatch.accumulated, 0, "止めたら合計も捨てる")
+    }
+
+    /// 休んだまま止めても、それまでの合計を返す
+    func testStopwatchStopWhilePausedReturnsAccumulated() {
+        let start = ContinuousClock.now
+        var stopwatch = PlayStopwatch()
+        stopwatch.start(at: start)
+        stopwatch.pause(at: start.advanced(by: .seconds(4)))
+        XCTAssertEqual(stopwatch.stop(at: start.advanced(by: .seconds(60))), 4, accuracy: 0.000_001)
+    }
+
     func testStopwatchResetDiscardsPlay() {
         let start = ContinuousClock.now
         var stopwatch = PlayStopwatch()
         stopwatch.start(at: start)
+        stopwatch.pause(at: start.advanced(by: .seconds(30)))
         stopwatch.reset()
         XCTAssertEqual(stopwatch.stop(at: start.advanced(by: .seconds(60))), 0)
     }
@@ -100,6 +122,12 @@ final class ReviewRequestTests: XCTestCase {
         manager.playTone(frequency: 440)
         XCTAssertTrue(manager.isPlaying)
         XCTAssertFalse(manager.isSounding)
+    }
+
+    func testSoundingNeedsBothPlayingAndRunningEngine() {
+        XCTAssertTrue(AudioManager.isSounding(isPlaying: true, isEngineRunning: true))
+        XCTAssertFalse(AudioManager.isSounding(isPlaying: true, isEngineRunning: false))
+        XCTAssertFalse(AudioManager.isSounding(isPlaying: false, isEngineRunning: true))
     }
 
     // MARK: - 保存
