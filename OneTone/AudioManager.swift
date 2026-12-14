@@ -32,8 +32,17 @@ class AudioManager: ObservableObject {
             }
             updateNowPlayingInfo()
             #endif
+            refreshSounding()
         }
     }
+    /// 音が実際に出ていた時間の記録。再生・停止のときと、エンジンを動かした・止まったと分かったときに、その場で更新する（`refreshSounding()`）。
+    /// 画面の更新を挟まないので、エンジンが止まってすぐ動かし直されたときも取りこぼさない
+    private var soundedTime = SoundedTime()
+    /// 音が実際に出ているか。AVAudioEngine を動かせなかった・途中で止まったときは、`isPlaying` が true でも false。
+    /// エンジンを動かさない撮影モードとテスト（`init(startsEngine: false)`）では常に false
+    var isSounding: Bool { soundedTime.isSounding }
+    /// 今の再生（止めたあとは直前の再生）で、音が出ていた秒数の合計。エンジンが止まっていた間は数えない
+    var soundedDuration: TimeInterval { soundedTime.duration() }
     /// 鳴らす周波数（単音なら 1 つ、和音なら構成音の最大 3 つ）
     private(set) var currentFrequencies = ToneFrequencies(FrequencyInput.defaultFrequency)
     /// 単音の周波数。和音のときは 1 つ目（根音）
@@ -219,6 +228,12 @@ class AudioManager: ObservableObject {
         } catch {
             print("AVAudioEngine の開始に失敗しました: \(error)")
         }
+        refreshSounding()
+    }
+
+    /// 音が出ているかの記録を、今の再生状態とエンジンの状態にそろえる
+    private func refreshSounding() {
+        soundedTime.update(isPlaying: isPlaying, isEngineRunning: audioEngine.isRunning)
     }
 
     /// バックグラウンドで止めていれば、フェードアウトを鳴らし切ってから AVAudioEngine を休ませる
@@ -249,7 +264,10 @@ class AudioManager: ObservableObject {
         // 出力の構成が変わる（Bluetooth のイヤホンをつなぐなど）とエンジンが止まる。鳴らしている途中なら動かし直す。
         // 止めている間は、次に PLAY を押したときに動かす（`playTone(frequencies:)`）
         observers.append(center.addObserver(forName: .AVAudioEngineConfigurationChange, object: audioEngine, queue: .main) { [weak self] _ in
-            guard let self, self.isPlaying else { return }
+            guard let self else { return }
+            // エンジンが止まった時点で「音が出ていない」にする。動かし直せれば `startEngineIfNeeded()` が戻す
+            self.refreshSounding()
+            guard self.isPlaying else { return }
             self.startEngineIfNeeded()
         })
         #if os(iOS)

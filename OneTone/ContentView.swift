@@ -33,8 +33,6 @@ struct ContentView: View {
     /// 評価のお願いを出したかの記録。撮影モードではお願いしないので nil
     private let reviewRequestStore: ReviewRequestStore?
     @Environment(\.requestReview) private var requestReview
-    /// PLAY を押した時刻。STOP までの長さで、評価のお願いを出すかを決める
-    @State private var playStartedAt: Date?
     #if os(iOS)
     @State private var isShowingSettings = false
     /// iOS 26 以上のバーに小さいロゴを出しているか（大きいロゴがバーの下に隠れているか）
@@ -113,15 +111,6 @@ struct ContentView: View {
                 setFrequency(prepared.frequency)
             }
             audioManager.updateFrequencies(prepared.frequencies(for: mode))
-        }
-        // ロック画面からの再生・停止や、割り込み・イヤホンが抜けたことで止まったときも、PLAY を押した時刻をそろえる
-        // （画面の STOP で止めたときは `stop()` が先に時刻を読んでいる）
-        .onValueChange(of: audioManager.isPlaying) { isPlaying in
-            if !isPlaying {
-                playStartedAt = nil
-            } else if playStartedAt == nil {
-                playStartedAt = .now
-            }
         }
         #if os(iOS)
         // ロック画面の「再生中」に出す音を、画面の表示とそろえる
@@ -305,7 +294,6 @@ struct ContentView: View {
     /// チュートリアルを開く。説明を聞いている間に鳴り続けないよう、メイン画面の音は止める（自分で止めたのではないので、評価のお願いは出さない）
     private func openTutorial() {
         audioManager.stopTone()
-        playStartedAt = nil
         isShowingTutorial = true
     }
 
@@ -470,16 +458,15 @@ struct ContentView: View {
     /// 和音モードではコードの構成音を、それ以外は今の周波数を鳴らす
     private func play() {
         audioManager.playTone(frequencies: currentSettings.frequencies(for: frequencyMode))
-        if playStartedAt == nil {
-            playStartedAt = .now
-        }
     }
 
-    /// STOP で止める。しばらく鳴らしてから止めたときは、App Store の評価をお願いする（`ReviewRequest`）
+    /// STOP で止める。しばらく鳴らしてから止めたときは、App Store の評価をお願いする（`ReviewRequest`）。
+    /// 音が出ていた時間は `AudioManager` が測っている（ロック画面からの再生でも、PLAY からでも同じ）
     private func stop() {
+        // エンジンが止まったまま（出力の切り替えのあと動かし直せなかったなど）で止めたときは、音を聞いて止めたのではないのでお願いしない
+        let wasSounding = audioManager.isSounding
         audioManager.stopTone()
-        let playDuration = playStartedAt.map { Date.now.timeIntervalSince($0) } ?? 0
-        playStartedAt = nil
+        let playDuration = wasSounding ? audioManager.soundedDuration : 0
         guard let reviewRequestStore, reviewRequestStore.shouldRequest(afterPlaying: playDuration) else { return }
         reviewRequestStore.recordRequest()
         requestReview()
