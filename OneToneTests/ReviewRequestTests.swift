@@ -43,6 +43,65 @@ final class ReviewRequestTests: XCTestCase {
         XCTAssertTrue(ReviewRequest.shouldRequest(launchCount: 5, playDuration: 60, lastRequestedVersion: "1.3.0", currentVersion: "1.4.0"))
     }
 
+    // MARK: - 再生時間
+
+    func testStopwatchReturnsZeroWhenNotStarted() {
+        var stopwatch = PlayStopwatch()
+        XCTAssertEqual(stopwatch.stop(), 0)
+    }
+
+    func testStopwatchMeasuresFromStartToStop() {
+        let start = ContinuousClock.now
+        var stopwatch = PlayStopwatch()
+        stopwatch.start(at: start)
+        XCTAssertEqual(stopwatch.stop(at: start.advanced(by: .milliseconds(12_500))), 12.5, accuracy: 0.000_001)
+        XCTAssertNil(stopwatch.startedAt, "止めたら測り終える")
+        XCTAssertEqual(stopwatch.stop(at: start.advanced(by: .seconds(60))), 0, "止めたあとは 0")
+    }
+
+    func testStopwatchKeepsFirstStart() {
+        let start = ContinuousClock.now
+        var stopwatch = PlayStopwatch()
+        stopwatch.start(at: start)
+        stopwatch.start(at: start.advanced(by: .seconds(8)))
+        XCTAssertEqual(stopwatch.stop(at: start.advanced(by: .seconds(10))), 10, accuracy: 0.000_001)
+    }
+
+    func testStopwatchResetDiscardsPlay() {
+        let start = ContinuousClock.now
+        var stopwatch = PlayStopwatch()
+        stopwatch.start(at: start)
+        stopwatch.reset()
+        XCTAssertEqual(stopwatch.stop(at: start.advanced(by: .seconds(60))), 0)
+    }
+
+    /// 10 秒ちょうどからお願いし、それより短ければお願いしない
+    func testStopwatchDurationDecidesRequestAtTenSeconds() {
+        let store = ReviewRequestStore(defaults: defaults, currentVersion: "1.3.0")
+        for _ in 0..<3 { store.recordLaunch() }
+        let start = ContinuousClock.now
+
+        var short = PlayStopwatch()
+        short.start(at: start)
+        XCTAssertFalse(store.shouldRequest(afterPlaying: short.stop(at: start.advanced(by: .milliseconds(9_999)))))
+
+        var exact = PlayStopwatch()
+        exact.start(at: start)
+        XCTAssertTrue(store.shouldRequest(afterPlaying: exact.stop(at: start.advanced(by: .seconds(10)))))
+
+        // 鳴り始めを記録していない（エンジンを動かせなかった）再生は、どれだけ長くてもお願いしない
+        var silent = PlayStopwatch()
+        XCTAssertFalse(store.shouldRequest(afterPlaying: silent.stop(at: start.advanced(by: .seconds(60)))))
+    }
+
+    /// エンジンを動かしていない `AudioManager` は、再生中の表示でも音が出ている扱いにしない
+    func testManagerWithoutEngineIsNotSounding() {
+        let manager = AudioManager(startsEngine: false)
+        manager.playTone(frequency: 440)
+        XCTAssertTrue(manager.isPlaying)
+        XCTAssertFalse(manager.isSounding)
+    }
+
     // MARK: - 保存
 
     func testRecordLaunchCountsUpFromZero() {
