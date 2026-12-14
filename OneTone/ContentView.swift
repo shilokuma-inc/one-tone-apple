@@ -71,6 +71,13 @@ struct ContentView: View {
             if launchMode == .chord {
                 manager.updateFrequencies(initial.frequencies(for: launchMode))
             }
+            #if os(iOS)
+            // ロック画面・コントロールセンターからの再生・停止は、メイン画面の音で受け取る（撮影モードでは受け取らない）
+            if screenshotScene == nil {
+                manager.nowPlayingTitle = NowPlaying.title(mode: launchMode, frequency: initial.frequency, chord: initial.chord, waveform: initial.waveform)
+                manager.enableRemoteControl()
+            }
+            #endif
             return manager
         }())
         _chord = State(initialValue: initial.chord)
@@ -107,7 +114,20 @@ struct ContentView: View {
             }
             audioManager.updateFrequencies(prepared.frequencies(for: mode))
         }
+        // ロック画面からの再生・停止や、割り込み・イヤホンが抜けたことで止まったときも、PLAY を押した時刻をそろえる
+        // （画面の STOP で止めたときは `stop()` が先に時刻を読んでいる）
+        .onValueChange(of: audioManager.isPlaying) { isPlaying in
+            if !isPlaying {
+                playStartedAt = nil
+            } else if playStartedAt == nil {
+                playStartedAt = .now
+            }
+        }
         #if os(iOS)
+        // ロック画面の「再生中」に出す音を、画面の表示とそろえる
+        .onValueChange(of: nowPlayingTitle) { title in
+            audioManager.nowPlayingTitle = title
+        }
         .sheet(isPresented: $isShowingSettings) {
             NavigationStack {
                 SettingsView()
@@ -435,6 +455,11 @@ struct ContentView: View {
     /// ロゴのマークを動かす音の値（鳴らしているものと同じ周波数・音量・波形）
     private var logoSound: LogoSound {
         LogoSound(frequencies: currentSettings.frequencies(for: frequencyMode), volume: volume, waveform: waveform)
+    }
+
+    /// ロック画面・コントロールセンターの「再生中」に出す今の音（例: 440 Hz · Sine）
+    private var nowPlayingTitle: String {
+        NowPlaying.title(mode: frequencyMode, frequency: frequency, chord: chord, waveform: waveform)
     }
 
     /// 今の画面の設定（保存する値と同じ組み合わせ）
